@@ -1,7 +1,7 @@
 # MakaLight 1:1 port status (Electron baseline audit)
 
 **Audit date:** 2025-12-11  
-**Branch:** `main` (updated after PR **#92** / **#93** merge)  
+**Branch:** `main` (updated after PR **#92** / **#93** / **#94** merge)  
 **Auditor scope:** Compare shipping **Electron** studio behavior to **MakaLight** (`desktop-wails`) at the same renderer revision, using the latest Electron release **without** addon marketplace UI.
 
 Related: [makalight-electron-parity.md](./makalight-electron-parity.md), [makalight-ipc-gaps.md](./makalight-ipc-gaps.md), [makalight-port-checklist.md](./makalight-port-checklist.md).
@@ -139,7 +139,7 @@ Open branch `cursor/hide-addon-marketplace-c0c7` points at the same commit (`342
 | `diagnostics:list/record/clear` | Yes | `app_diagnostics.go` | **Working** |
 | `diagnostics:export` | Yes | Yes | **Working** |
 | `qos:export` | Score + grade | `internal/qos` | **Working** |
-| `diagnostics:verify` | relay-entry, lifecycle, health, **orphans/port conflict**, studio window | relay-entry, node, lifecycle, health; **no orphan/port check** | **Partial** |
+| `diagnostics:verify` | relay-entry, lifecycle, health, **orphans/port conflict**, studio window | relay-entry, node, lifecycle, health, **relay-orphans** (Windows; PR dist-ci) | **Working** (Windows) |
 | `diagnostics:event` stream | Yes | Yes | **Working** |
 
 ### 7. Browser / embedded web studio (deprecated SKU)
@@ -215,10 +215,12 @@ Electron exposes **~85** `ipcMain.handle` routes in `src/main/index.ts` (include
 | Pri | Sprint theme | Rationale |
 | --- | --- | --- |
 | **P0** | **Relay field parity** — PR #92 merged; ship **0.1.5** after Sky laptop re-test | Blocks go-live until laptop confirms relay **Ready** |
-| **P0** | **Release dist integrity** — CI must run `makalight:bundle` before embed; fail if `index.html` is stub | Prevents shipping non-studio UI |
+| **P0** | ~~**Release dist integrity**~~ — `makalight:bundle` + `verify:makalight-dist` in CI / release debug | Merged via PR dist-ci |
 | **P0** | **Window/game audio** — Windows hardware matrix | Core cloud-streaming value prop |
-| **P1** | **`diagnostics:verify` orphan / port 38473 checks** | Match Electron support playbook |
-| **P1** | ~~**`onPrepareQuit` WHIP teardown**~~ | Done in PR #94 — clean end stream on exit |
+| **P1** | ~~**`diagnostics:verify` orphan / port 38473**~~ | Go parity (PR dist-ci) |
+| **P1** | ~~**`onPrepareQuit` WHIP teardown**~~ | Merged PR #94 |
+| ~~**Release dist integrity (CI)**~~ | `verify:makalight-dist` in CI + `makalight:debug` (PR dist-ci) |
+| ~~**`diagnostics:verify` orphan / port 38473**~~ | `DetectOrphanRelayProcesses` in Go (PR dist-ci) |
 | **P1** | **`listGpuOptions`** | Settings video tab empty on MakaLight |
 | **P2** | **Auto-update** | Electron has `electron-updater`; MakaLight manual install today |
 | **P2** | **Phone / vcam** | Optional; marketplace-gated on Electron roadmap |
@@ -251,7 +253,8 @@ Electron exposes **~85** `ipcMain.handle` routes in `src/main/index.ts` (include
 7. **Phone pair WebRTC (`phone-pair:*`)** — stubs  
 8. **Virtual camera pipeline (`vcam:*`)** — stubs (UI button visible)  
 9. **`system:list-gpu-options`** — empty stub  
-10. ~~**`app:prepare-quit` cooperative teardown**~~ — PR #94 (`app_lifecycle.go`)
+10. ~~**`app:prepare-quit` cooperative teardown**~~ — merged PR #94 (`app_lifecycle.go`)  
+11. ~~**Committed / embedded dist stub guard**~~ — `scripts/verify-makalight-dist.mjs` (PR dist-ci)
 
 ---
 

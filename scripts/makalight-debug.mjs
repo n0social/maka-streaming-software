@@ -35,6 +35,7 @@ function run(name, cmd, args, opts = {}) {
 const steps = [
   ['test:makalight-sync', 'npm', ['run', 'test:makalight-sync']],
   ['makalight:bundle', 'npm', ['run', 'makalight:bundle']],
+  ['verify:makalight-dist', 'npm', ['run', 'verify:makalight-dist']],
   ['verify:makalight-parity', 'npm', ['run', 'verify:makalight-parity']],
   [
     'go-test',
