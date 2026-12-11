@@ -1,10 +1,10 @@
 # MakaLight 1:1 port status (Electron baseline audit)
 
 **Audit date:** 2025-12-11  
-**Branch:** `cursor/makalight-port-audit-c0c7` (from `origin/main`)  
+**Branch:** `main` (updated after PR **#92** / **#93** merge)  
 **Auditor scope:** Compare shipping **Electron** studio behavior to **MakaLight** (`desktop-wails`) at the same renderer revision, using the latest Electron release **without** addon marketplace UI.
 
-Related: [makalight-electron-parity.md](./makalight-electron-parity.md), [makalight-ipc-gaps.md](./makalight-ipc-gaps.md), [makalight-port-checklist.md](./makalight-port-checklist.md), PR [#92](https://github.com/n0social/maka-streaming-software/pull/92) (relay parity, open).
+Related: [makalight-electron-parity.md](./makalight-electron-parity.md), [makalight-ipc-gaps.md](./makalight-ipc-gaps.md), [makalight-port-checklist.md](./makalight-port-checklist.md).
 
 ---
 
@@ -85,13 +85,13 @@ Open branch `cursor/hide-addon-marketplace-c0c7` points at the same commit (`342
 | `relay:reveal` | Explorer | `RevealRelay` | **Working** |
 | Auto-start on launch | `void relay.start()` | `autoStartRelay()` | **Working** |
 | Lifecycle `ready` / `live` (not `running`) | Yes | Yes (0.1.4 renderer + manager) | **Working** |
-| Pre-start **port 38473** / legacy exe cleanup | `terminateAllRelays()` | **Missing on `main`** | **Not working** (field: laptop stuck offline) |
-| Auto-restart / health-miss recovery | `scheduleRestart` (cap 30) | **Not implemented on `main`** | **Not working** |
-| `TABCAST_*` env on child | Yes | Only `MAKA_*` on `main` | **Partial** |
-| `restarts` on snapshot for UI chip | Yes | Field exists; not incremented without PR #92 | **Partial** |
+| Pre-start **port 38473** / legacy exe cleanup | `terminateAllRelays()` | `cleanup_windows.go` (merged PR #92) | **Working** (re-test on Sky laptop) |
+| Auto-restart / health-miss recovery | `scheduleRestart` (cap 30) | `live_retry.go` (merged PR #92) | **Working** |
+| `TABCAST_*` env on child | Yes | `TABCAST_NO_OPEN`, `TABCAST_STREAM_URL`, `TABCAST_RELAY_ROOT` | **Working** |
+| `restarts` on snapshot for UI chip | Yes | Incremented on recovery (PR #92) | **Working** |
 | Renderer WHIP / encode / go-live wizard | Shared bundle | Same bundle | **Working** (needs healthy relay) |
 
-**P0:** Merge [PR #92](https://github.com/n0social/maka-streaming-software/pull/92) (`cleanup_windows.go`, `live_retry.go`, `TABCAST_*` parity).
+**P0 relay parity:** merged PR #92 (`adaa0c0`); **field validation** still needed on Sky laptop before **0.1.5** tag.
 
 ### 2. Capture & window (game) audio
 
@@ -179,7 +179,7 @@ Open branch `cursor/hide-addon-marketplace-c0c7` points at the same commit (`342
 
 | Item | Electron | MakaLight | Status |
 | --- | --- | --- | --- |
-| `app:prepare-quit` → renderer teardown → `app:prepare-quit-done` | Yes | `onPrepareQuit` listens; `AckPrepareQuit` stub; **no emit on exit** | **Not ported** |
+| `app:prepare-quit` → renderer teardown → `app:prepare-quit-done` | Yes | `OnBeforeClose` / `shutdown` emit; `AckPrepareQuit` waits ≤6s (PR #94) | **Working** |
 | Relay stop on shutdown | Yes | `shutdown()` stops relay | **Working** |
 
 ### 12. Renderer-only studio features (shared bundle)
@@ -214,11 +214,11 @@ Electron exposes **~85** `ipcMain.handle` routes in `src/main/index.ts` (include
 
 | Pri | Sprint theme | Rationale |
 | --- | --- | --- |
-| **P0** | **Relay field parity** — merge PR #92; ship **0.1.5**; re-test Sky laptop | Blocks go-live; known 0.1.4 install failures |
+| **P0** | **Relay field parity** — PR #92 merged; ship **0.1.5** after Sky laptop re-test | Blocks go-live until laptop confirms relay **Ready** |
 | **P0** | **Release dist integrity** — CI must run `makalight:bundle` before embed; fail if `index.html` is stub | Prevents shipping non-studio UI |
 | **P0** | **Window/game audio** — Windows hardware matrix | Core cloud-streaming value prop |
 | **P1** | **`diagnostics:verify` orphan / port 38473 checks** | Match Electron support playbook |
-| **P1** | **`onPrepareQuit` WHIP teardown** | Clean end stream on exit |
+| **P1** | ~~**`onPrepareQuit` WHIP teardown**~~ | Done in PR #94 — clean end stream on exit |
 | **P1** | **`listGpuOptions`** | Settings video tab empty on MakaLight |
 | **P2** | **Auto-update** | Electron has `electron-updater`; MakaLight manual install today |
 | **P2** | **Phone / vcam** | Optional; marketplace-gated on Electron roadmap |
@@ -242,16 +242,16 @@ Electron exposes **~85** `ipcMain.handle` routes in `src/main/index.ts` (include
 
 ## Top 10 “not ported” or broken gaps (actionable)
 
-1. **Relay port cleanup + legacy process kill** (Electron `terminateAllRelays`) — **not on `main`** → PR #92  
-2. **Relay auto-restart / health-miss recovery** — **not on `main`** → PR #92  
-3. **`TABCAST_*` child environment** — **not on `main`** → PR #92  
+1. ~~**Relay port cleanup + legacy process kill**~~ — merged PR #92  
+2. ~~**Relay auto-restart / health-miss recovery**~~ — merged PR #92  
+3. ~~**`TABCAST_*` child environment**~~ — merged PR #92  
 4. **In-app browser / browse capture** — intentional **never** on MakaLight; deprecated on baseline UI  
 5. **Addon marketplace + install + runtime** — stubs; baseline Electron also hides UI  
 6. **Auto-update (`app:update-*`)** — stubs  
 7. **Phone pair WebRTC (`phone-pair:*`)** — stubs  
 8. **Virtual camera pipeline (`vcam:*`)** — stubs (UI button visible)  
 9. **`system:list-gpu-options`** — empty stub  
-10. **`app:prepare-quit` cooperative teardown** — stub (relay still stops on process exit)
+10. ~~**`app:prepare-quit` cooperative teardown**~~ — PR #94 (`app_lifecycle.go`)
 
 ---
 
@@ -260,4 +260,4 @@ Electron exposes **~85** `ipcMain.handle` routes in `src/main/index.ts` (include
 - Electron relay: `src/main/relay.ts` @ `v2.8.3`  
 - MakaLight relay: `desktop-wails/internal/relay/manager.go` @ `main`  
 - Bridge: `src/preload/index.ts`, `desktop-wails/frontend/maka-bridge.js`  
-- Open relay parity PR: https://github.com/n0social/maka-streaming-software/pull/92  
+- Relay parity (merged): PR #92  

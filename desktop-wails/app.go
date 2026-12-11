@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"runtime"
+	"sync"
 	"time"
 
 	"github.com/n0social/maka-streaming-software/desktop-wails/internal/appmeta"
@@ -30,6 +31,10 @@ type App struct {
 	winAudio *audio.WindowService
 	diag     *diagnostics.Store
 	appMode  string
+
+	prepareQuitOnce sync.Once
+	prepareQuitMu   sync.Mutex
+	prepareQuitAck  chan struct{}
 }
 
 func NewApp() (*App, error) {
@@ -217,6 +222,7 @@ func (a *App) WindowMaximize() bool {
 }
 
 func (a *App) WindowClose() {
+	a.prepareQuitHandshake()
 	wailsruntime.Quit(a.ctx)
 }
 

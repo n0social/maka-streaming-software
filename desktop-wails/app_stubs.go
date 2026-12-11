@@ -35,7 +35,6 @@ func (a *App) DispatchAddonLiveEvent(event map[string]any, ctx map[string]any) [
 func (a *App) RunAddonAction(addonId, actionId string, ctx map[string]any) map[string]any {
 	return map[string]any{"ok": false}
 }
-func (a *App) AckPrepareQuit() {}
 func (a *App) GetUpdateStatus() map[string]any {
 	return map[string]any{"status": "idle", "version": nil, "percent": nil, "error": nil}
 }
