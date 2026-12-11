@@ -32,7 +32,33 @@ function stripBridgeInjection(html) {
   return html.replace(/\n\s*<script src="\.\/maka-bridge\.js"><\/script>/g, '')
 }
 
+function bridgeKeysFromPreload() {
+  const text = readFileSync(join(root, 'src', 'preload', 'index.ts'), 'utf8')
+  const block = text.slice(text.indexOf('const api: MakaBridge = {'))
+  const keys = []
+  for (const m of block.matchAll(/^\s{2}(\w+):/gm)) keys.push(m[1])
+  return [...new Set(keys)]
+}
+
+function bridgeKeysFromMakaBridge() {
+  const text = readFileSync(join(root, 'desktop-wails', 'frontend', 'maka-bridge.js'), 'utf8')
+  const block = text.slice(text.indexOf('const api = {'))
+  const keys = []
+  for (const m of block.matchAll(/^\s{4}(\w+):/gm)) keys.push(m[1])
+  return [...new Set(keys)]
+}
+
 function main() {
+  const preloadKeys = bridgeKeysFromPreload().sort()
+  const bridgeKeys = bridgeKeysFromMakaBridge().sort()
+  const bridgeOnlyOk = new Set(['onShellStream'])
+  const missingInBridge = preloadKeys.filter((k) => !bridgeKeys.includes(k))
+  const extraInBridge = bridgeKeys.filter((k) => !preloadKeys.includes(k) && !bridgeOnlyOk.has(k))
+  if (missingInBridge.length || extraInBridge.length) {
+    console.error('MakaBridge surface mismatch', { missingInBridge, extraInBridge })
+    process.exit(1)
+  }
+
   if (!existsSync(src) || !existsSync(dist)) {
     console.error('Run: npm run makalight:bundle')
     process.exit(1)

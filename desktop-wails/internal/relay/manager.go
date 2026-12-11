@@ -39,13 +39,19 @@ type Snapshot struct {
 }
 
 type Manager struct {
-	mu      sync.Mutex
-	cmd     *exec.Cmd
-	repoRoot string
-	relayRoot string
-	entry   string
-	snapshot Snapshot
-	client  *http.Client
+	mu               sync.Mutex
+	cmd              *exec.Cmd
+	repoRoot         string
+	relayRoot        string
+	entry            string
+	snapshot         Snapshot
+	client           *http.Client
+	wantRunning      bool
+	stopping         bool
+	restartCount     int
+	healthFailStreak int
+	restartTimer     *time.Timer
+	starting         bool
 }
 
 func NewManager() (*Manager, error) {
@@ -119,14 +125,35 @@ func resolveRelayPaths() (entry, relayRoot, repoRoot string, err error) {
 func (m *Manager) GetSnapshot() Snapshot {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	return m.snapshot
+	return m.withRestarts(m.snapshot)
+}
+
+func (m *Manager) withRestarts(s Snapshot) Snapshot {
+	s.Restarts = m.restartCount
+	return s
+}
+
+func (m *Manager) assignSnapshot(partial Snapshot) {
+	m.snapshot = m.withRestarts(partial)
 }
 
 func (m *Manager) Start(ctx context.Context) error {
 	m.mu.Lock()
+	if m.starting {
+		m.mu.Unlock()
+		for m.starting {
+			time.Sleep(50 * time.Millisecond)
+		}
+		m.mu.Lock()
+		defer m.mu.Unlock()
+		return m.refreshLocked(ctx)
+	}
+	m.wantRunning = true
+	m.stopping = false
+	m.clearRestartTimerLocked()
 	if m.entry == "" {
 		msg := "open MAKA.relay not found — reinstall with MakaLight-amd64-installer.exe (relay folder beside MakaLight.exe) or set MAKA_REPO_ROOT"
-		m.snapshot = Snapshot{Lifecycle: "stopped", Error: msg}
+		m.assignSnapshot(Snapshot{Lifecycle: "error", Error: msg})
 		m.mu.Unlock()
 		return errors.New(msg)
 	}
@@ -135,35 +162,59 @@ func (m *Manager) Start(ctx context.Context) error {
 		m.mu.Unlock()
 		return err
 	}
+	ownedPid := pidInt(m.cmd)
+	m.mu.Unlock()
+
+	terminateStaleRelayListeners(ctx, ownedPid)
+
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.cmd != nil && m.cmd.Process != nil {
+		return m.refreshLocked(ctx)
+	}
+	m.starting = true
+	defer func() { m.starting = false }()
+
 	node, nodeErr := resolveNodeBin()
 	if nodeErr != nil {
-		m.snapshot = Snapshot{Lifecycle: "stopped", Error: nodeErr.Error()}
-		m.mu.Unlock()
+		m.assignSnapshot(Snapshot{Lifecycle: "error", Error: nodeErr.Error()})
+		m.scheduleRestartLocked("spawn-failed")
 		return nodeErr
 	}
+	m.assignSnapshot(Snapshot{Lifecycle: "starting", Error: nil})
+
 	cmd := exec.CommandContext(ctx, node, m.entry)
 	cmd.Dir = m.relayRoot
+	nodePath := nodeModulesPath(m.relayRoot, m.repoRoot)
 	cmd.Env = append(os.Environ(),
 		"MAKA_NO_OPEN=1",
 		"MAKA_STREAM_URL="+WhipURL,
 		"MAKA_RELAY_ROOT="+m.relayRoot,
 		"RELAY_VERSION="+OpenVersion,
-		"NODE_PATH="+nodeModulesPath(m.relayRoot, m.repoRoot),
+		"TABCAST_NO_OPEN=1",
+		"TABCAST_STREAM_URL="+WhipURL,
+		"TABCAST_RELAY_ROOT="+m.relayRoot,
+		"NODE_PATH="+nodePath,
 	)
-	cmd.Stdout = os.Stdout
-	cmd.Stderr = os.Stderr
+	cmd.Stdout = io.Discard
+	cmd.Stderr = io.Discard
 	configureRelayChildProcess(cmd)
 	if err := cmd.Start(); err != nil {
-		m.snapshot = Snapshot{Lifecycle: "stopped", Error: err.Error()}
-		m.mu.Unlock()
+		m.assignSnapshot(Snapshot{Lifecycle: "error", Error: err.Error(), Pid: nil})
+		m.scheduleRestartLocked("spawn-failed")
 		return err
 	}
 	m.cmd = cmd
-	pid := cmd.Process.Pid
-	m.snapshot = Snapshot{Lifecycle: "starting", Pid: pid}
+	m.assignSnapshot(Snapshot{Lifecycle: "starting", Error: nil, Pid: cmd.Process.Pid})
 	go m.waitProcess(cmd)
-	m.mu.Unlock()
 	return m.pollUntilHealthy(ctx)
+}
+
+func pidInt(cmd *exec.Cmd) int {
+	if cmd == nil || cmd.Process == nil {
+		return 0
+	}
+	return cmd.Process.Pid
 }
 
 func nodeModulesPath(relayRoot, repoRoot string) string {
@@ -182,46 +233,85 @@ func nodeModulesPath(relayRoot, repoRoot string) string {
 func (m *Manager) waitProcess(cmd *exec.Cmd) {
 	err := cmd.Wait()
 	m.mu.Lock()
-	defer m.mu.Unlock()
+	restart := false
 	if m.cmd == cmd {
 		m.cmd = nil
 		msg := "relay exited"
 		if err != nil {
 			msg = err.Error()
 		}
-		m.snapshot = Snapshot{Lifecycle: "stopped", Error: msg}
+		if m.stopping {
+			m.assignSnapshot(Snapshot{Lifecycle: "stopped", Error: nil, Health: nil, Status: nil, Pid: nil})
+		} else if m.wantRunning {
+			m.assignSnapshot(Snapshot{Lifecycle: "error", Error: msg, Health: nil, Status: nil, Pid: nil})
+			restart = true
+		} else {
+			m.assignSnapshot(Snapshot{Lifecycle: "stopped", Error: msg, Pid: nil})
+		}
+	}
+	m.mu.Unlock()
+	if restart {
+		m.scheduleRestart("exit")
 	}
 }
 
 func (m *Manager) Stop(ctx context.Context) error {
 	m.mu.Lock()
+	m.wantRunning = false
+	m.stopping = true
+	m.clearRestartTimerLocked()
+	ownedPid := pidInt(m.cmd)
+	m.mu.Unlock()
+
+	terminateStaleRelayListeners(ctx, ownedPid)
+
+	m.mu.Lock()
 	defer m.mu.Unlock()
-	_ = postJSON(ctx, m.client, BaseURL+StopPath, nil)
-	if m.cmd != nil && m.cmd.Process != nil {
-		_ = m.cmd.Process.Kill()
-	}
 	m.cmd = nil
-	m.snapshot = Snapshot{Lifecycle: "stopped"}
+	m.healthFailStreak = 0
+	m.stopping = false
+	m.assignSnapshot(Snapshot{Lifecycle: "stopped", Health: nil, Status: nil, Pid: nil, Error: nil})
 	return nil
 }
 
 func (m *Manager) Refresh(ctx context.Context) error {
 	m.mu.Lock()
-	defer m.mu.Unlock()
-	return m.refreshLocked(ctx)
+	err := m.refreshLocked(ctx)
+	restartReason := ""
+	if err != nil {
+		if m.wantRunning && !m.stopping && m.cmd != nil {
+			m.healthFailStreak++
+			if m.healthFailStreak >= healthMissRestart {
+				restartReason = "health-lost"
+				m.healthFailStreak = 0
+			}
+		} else if !m.wantRunning {
+			m.assignSnapshot(Snapshot{Lifecycle: "stopped", Health: nil, Status: nil, Error: nil, Pid: pidOrNil(m.cmd)})
+		}
+	} else {
+		m.healthFailStreak = 0
+		if m.restartCount > 0 {
+			m.restartCount--
+		}
+	}
+	m.mu.Unlock()
+	if restartReason != "" {
+		m.scheduleRestart(restartReason)
+	}
+	return err
 }
 
 func (m *Manager) refreshLocked(ctx context.Context) error {
 	health, err := fetchJSON(ctx, m.client, BaseURL+HealthPath)
 	if err != nil {
 		if m.cmd != nil {
-			m.snapshot = Snapshot{
+			m.assignSnapshot(Snapshot{
 				Lifecycle: "starting",
 				Error:     err.Error(),
 				Pid:       pidOrNil(m.cmd),
-			}
+			})
 		} else {
-			m.snapshot = Snapshot{Lifecycle: "stopped", Error: err.Error()}
+			m.assignSnapshot(Snapshot{Lifecycle: "stopped", Error: err.Error()})
 		}
 		return err
 	}
@@ -229,13 +319,13 @@ func (m *Manager) refreshLocked(ctx context.Context) error {
 	health = localizeRelayHealth(health)
 	lifecycle := lifecycleFromRelayStatus(status, m.cmd != nil)
 	snapErr := relayStatusError(status)
-	m.snapshot = Snapshot{
+	m.assignSnapshot(Snapshot{
 		Lifecycle: lifecycle,
 		Health:    health,
 		Status:    status,
 		Error:     snapErr,
 		Pid:       pidOrNil(m.cmd),
-	}
+	})
 	return nil
 }
 
@@ -310,17 +400,59 @@ func (m *Manager) pollUntilHealthy(ctx context.Context) error {
 	}
 	m.mu.Lock()
 	if m.cmd != nil {
-		msg := "relay health timeout"
+		msg := "Relay started but /health did not respond in time"
 		if lastErr != nil {
 			msg = fmt.Sprintf("%s (%v)", msg, lastErr)
 		}
-		m.snapshot.Lifecycle = "starting"
-		if m.snapshot.Error == nil || m.snapshot.Error == "" {
-			m.snapshot.Error = msg
-		}
+		m.assignSnapshot(Snapshot{
+			Lifecycle: "error",
+			Error:     msg,
+			Pid:       pidOrNil(m.cmd),
+		})
+		m.scheduleRestartLocked("health-timeout")
 	}
 	m.mu.Unlock()
 	return errors.New("relay health timeout")
+}
+
+func (m *Manager) clearRestartTimerLocked() {
+	if m.restartTimer != nil {
+		m.restartTimer.Stop()
+		m.restartTimer = nil
+	}
+}
+
+func (m *Manager) scheduleRestart(reason string) {
+	m.mu.Lock()
+	m.scheduleRestartLocked(reason)
+	m.mu.Unlock()
+}
+
+func (m *Manager) scheduleRestartLocked(reason string) {
+	if !m.wantRunning || m.stopping || m.restartTimer != nil || m.starting {
+		return
+	}
+	if m.restartCount >= maxAutoRestarts {
+		msg := fmt.Sprintf("Relay auto-restart exhausted after %d attempts (%s). Close Maka and open it again.", maxAutoRestarts, reason)
+		m.assignSnapshot(Snapshot{Lifecycle: "error", Error: msg})
+		return
+	}
+	m.restartCount++
+	delay := liveRetryBackoff(m.restartCount - 1)
+	recovering := fmt.Sprintf("Recovering… restart %d/%d (%s)", m.restartCount, maxAutoRestarts, reason)
+	m.assignSnapshot(Snapshot{Lifecycle: "starting", Error: recovering, Pid: pidOrNil(m.cmd)})
+	m.restartTimer = time.AfterFunc(delay, func() {
+		m.mu.Lock()
+		m.restartTimer = nil
+		want := m.wantRunning && !m.stopping
+		m.mu.Unlock()
+		if !want {
+			return
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
+		defer cancel()
+		_ = m.Start(ctx)
+	})
 }
 
 func (m *Manager) FetchHealthToken(ctx context.Context) (string, error) {
