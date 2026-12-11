@@ -57,6 +57,8 @@ func (a *App) autoStartRelay() {
 }
 
 func (a *App) shutdown(ctx context.Context) {
+	a.prepareQuitHandshake()
+	a.winAudio.Stop()
 	stopCtx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
 	defer cancel()
 	_ = a.relay.Stop(stopCtx)
