@@ -65,6 +65,9 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: MakaLight bundle and dist integrity
+        run: npm run makalight:bundle && npm run verify:makalight-dist && npm run verify:makalight-parity
+
       - name: Prepare open relay bundle
         run: npm run prepare:relay
 

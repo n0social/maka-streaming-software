@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"time"
 
 	"github.com/n0social/maka-streaming-software/desktop-wails/internal/diagnostics"
@@ -170,6 +171,36 @@ func (a *App) VerifySystem() map[string]any {
 		Name:   "relay-health",
 		Ok:     healthOk,
 		Detail: healthDetail,
+	})
+
+	ownedPid := relay.OwnedPIDFromSnapshot(snap)
+	orphan := relay.DetectOrphanRelayProcesses(ownedPid)
+	orphanOk := orphan.OrphanCount == 0 && !orphan.PortConflict
+	orphanDetail := ""
+	if orphanOk {
+		if orphan.TotalCount > 0 {
+			orphanDetail = fmt.Sprintf("%d relay process(es), none orphaned", orphan.TotalCount)
+		} else {
+			orphanDetail = "no stray relay executable"
+		}
+	} else {
+		parts := []string{}
+		if orphan.OrphanCount > 0 {
+			pidStrs := make([]string, len(orphan.OrphanPids))
+			for i, p := range orphan.OrphanPids {
+				pidStrs[i] = fmt.Sprintf("%d", p)
+			}
+			parts = append(parts, fmt.Sprintf("%d orphan PID(s): %s", orphan.OrphanCount, strings.Join(pidStrs, ", ")))
+		}
+		if orphan.PortConflict {
+			parts = append(parts, fmt.Sprintf("port %d held by PID %d", relay.DefaultPort, orphan.PortListenerPid))
+		}
+		orphanDetail = strings.Join(parts, "; ")
+	}
+	checks = append(checks, verifyCheck{
+		Name:   "relay-orphans",
+		Ok:     orphanOk,
+		Detail: orphanDetail,
 	})
 
 	checks = append(checks, verifyCheck{
