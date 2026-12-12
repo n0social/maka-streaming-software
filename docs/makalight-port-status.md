@@ -203,15 +203,16 @@ Reference: [studio-redesign-handoff.md](./studio-redesign-handoff.md). Target is
 | Cream/gold chrome + 252/296 sidebars | Yes | Same bundle | **Working** |
 | Horizontal audio mixer (3 rows) | Yes | Same bundle | **Working** |
 | Wails window title **Maka Studio** | N/A | `main.go` Title | **Working** (this PR) |
-| Top bar **center title** | Partial | Same bundle | **Partial** — centered lockup added; relay chip + version pill remain |
-| Top bar **Help `?`** → `openHome` | Partial | Same bundle | **Partial** — `btn-help` wired; settings still text button not gear icon |
+| Top bar **center title** | Partial | Same bundle | **Working** — centered lockup; `#100` slice |
+| Top bar **Help `?`** → `openHome` | Partial | Same bundle | **Working** — `btn-help` wired |
 | Skip `#app-intro` on MakaLight | N/A (Electron keeps splash) | `isMakaLightShell()` | **Working** (this PR) |
 | Intro splash on Electron | Yes | N/A | **Working** |
 | Program composed frame (game + PiP + scene PNG) | Partial renderer | Same | **Partial** |
 | Stream info placeholders vs hero meta | Partial | Same | **Partial** |
 | Stats bar hero chips (platform, Mbps layout) | Partial | Same | **Partial** |
-| Settings icon vs text **Settings** | Hero gear | Text label | **Not ported** (cosmetic) |
-| Top bar relay chip (hero omits) | Present | Present | **Partial** — intentional until health UX moves |
+| Settings icon vs text **Settings** | Hero gear | Gear on MakaLight | **Working** — `topbar-trailing` gear; Electron keeps brand version pill |
+| Top bar relay chip (hero omits) | Present | Present | **Partial** — MakaLight tucks chip left of center title; hero still omits |
+| Top bar **version pill** (trailing on Light) | Brand pill | Trailing pill on Light | **Working** — support label beside `?` / gear |
 
 **P1 runtime gaps still blocking “complete Light” (inventory):**
 
@@ -224,7 +225,7 @@ Reference: [studio-redesign-handoff.md](./studio-redesign-handoff.md). Target is
 | **P1** | **Phone pair** (`phone-pair:*` stubs) | No LAN WebRTC server |
 | **P1** | **Minimize-to-tray while live** | Electron tray behavior not ported |
 | **P1** | **Auto-update** (`app:update-*` stubs) | Manual MakaLight installs |
-| **P1** | **Top bar / settings chrome** vs hero | Relay chip, version pill, Settings text vs gear |
+| ~~**P1**~~ | **Top bar / settings chrome** vs hero | PR `makalight-topbar` — gear, trailing version, relay placement |
 | **P2** | **Addon host** | Stubs; marketplace hidden on baseline |
 
 ---

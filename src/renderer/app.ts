@@ -4220,6 +4220,7 @@ function enterStudioFromIntro(): void {
 }
 
 if (isMakaLightShell()) {
+  document.body.dataset.shell = 'makalight'
   enterStudioFromIntro()
 } else {
   document.body.dataset.intro = '1'
