@@ -7959,14 +7959,27 @@ function formatStreamDuration(ms) {
   }
   return `${m}:${String(s).padStart(2, "0")}`;
 }
+function readStreamMetaFromSidebarInputs() {
+  relayStudioSettings = {
+    ...relayStudioSettings,
+    streamTitle: sanitizeStreamTitle(streamTitleText.value),
+    streamCategory: sanitizeStreamCategory(streamCategoryText.value)
+  };
+}
 function syncStreamInfoFields() {
   const titleField = readmeHeroStreamTitle(relayStudioSettings.streamTitle);
   const categoryField = readmeHeroStreamCategory(relayStudioSettings.streamCategory);
-  streamTitleText.textContent = titleField.text;
+  if (document.activeElement !== streamTitleText) {
+    streamTitleText.value = relayStudioSettings.streamTitle;
+  }
+  if (document.activeElement !== streamCategoryText) {
+    streamCategoryText.value = relayStudioSettings.streamCategory;
+  }
+  streamTitleText.placeholder = README_HERO_STREAM_INFO.title;
+  streamCategoryText.placeholder = README_HERO_STREAM_INFO.category;
   streamTitleText.dataset.placeholder = titleField.placeholder ? "1" : "0";
-  streamCategoryText.textContent = categoryField.text;
   streamCategoryText.dataset.placeholder = categoryField.placeholder ? "1" : "0";
-  const game = categoryField.text;
+  const game = categoryField.placeholder ? README_HERO_STREAM_INFO.category : categoryField.text;
   const image = gameArtByName.get(game.toLowerCase()) ?? (categoryField.placeholder ? README_HERO_STREAM_INFO.thumbImage : "");
   if (image) {
     if (streamThumbImg.getAttribute("src") !== image) streamThumbImg.src = image;
@@ -8005,6 +8018,7 @@ function applyRelayStudioSettingsFromAppSettings(s) {
   syncPlatformAlerts();
 }
 async function persistStreamMetaFromInputs() {
+  readStreamMetaFromSidebarInputs();
   await window.maka.setSettings({
     streamTitle: relayStudioSettings.streamTitle,
     streamCategory: relayStudioSettings.streamCategory,

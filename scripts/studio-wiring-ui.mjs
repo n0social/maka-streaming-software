@@ -81,7 +81,8 @@ const report = await evaluate(send, `(async () => {
   await wait(700)
   const subtitle = document.getElementById('program-scene-card-subtitle').textContent
   const scene = document.getElementById('program-scene-card').dataset.scene
-  const category = document.getElementById('stream-category-text')?.textContent || ''
+  const categoryEl = document.getElementById('stream-category-text')
+  const category = categoryEl?.value?.trim() || categoryEl?.placeholder?.trim() || categoryEl?.textContent?.trim() || ''
   const gameCardHidden = document.getElementById('stream-thumb-img')?.hidden !== false
   click('#btn-add-scene-alt')
   await wait(500)
@@ -117,7 +118,7 @@ const report = await evaluate(send, `(async () => {
     encodeInStats: Boolean(document.querySelector('.program-stats-right #program-quality-select')),
     addKeyLine: Boolean(document.getElementById('stream-destinations-hint')),
     alertCard: Boolean(document.getElementById('program-alert')),
-    streamTitle: document.getElementById('stream-title-text')?.textContent || '',
+    streamTitle: document.getElementById('stream-title-text')?.value || '',
   }
 })()`)
 

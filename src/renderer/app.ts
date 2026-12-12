@@ -199,8 +199,8 @@ const programAlertAmount = document.getElementById('program-alert-amount')!
 const programAlertMessage = document.getElementById('program-alert-message')!
 const streamThumb = document.getElementById('stream-thumb') as HTMLElement
 const streamThumbImg = document.getElementById('stream-thumb-img') as HTMLImageElement
-const streamTitleText = document.getElementById('stream-title-text')!
-const streamCategoryText = document.getElementById('stream-category-text')!
+const streamTitleText = document.getElementById('stream-title-text') as HTMLInputElement
+const streamCategoryText = document.getElementById('stream-category-text') as HTMLInputElement
 const streamLivePill = document.getElementById('stream-live-pill') as HTMLElement | null
 const streamViewers = document.getElementById('stream-viewers') as HTMLElement | null
 const streamDuration = document.getElementById('stream-duration') as HTMLElement | null
@@ -5262,15 +5262,30 @@ function formatStreamDuration(ms: number): string {
   return `${m}:${String(s).padStart(2, '0')}`
 }
 
+function readStreamMetaFromSidebarInputs(): void {
+  relayStudioSettings = {
+    ...relayStudioSettings,
+    streamTitle: sanitizeStreamTitle(streamTitleText.value),
+    streamCategory: sanitizeStreamCategory(streamCategoryText.value),
+  }
+}
+
 function syncStreamInfoFields(): void {
   const titleField = readmeHeroStreamTitle(relayStudioSettings.streamTitle)
   const categoryField = readmeHeroStreamCategory(relayStudioSettings.streamCategory)
-  streamTitleText.textContent = titleField.text
+
+  if (document.activeElement !== streamTitleText) {
+    streamTitleText.value = relayStudioSettings.streamTitle
+  }
+  if (document.activeElement !== streamCategoryText) {
+    streamCategoryText.value = relayStudioSettings.streamCategory
+  }
+  streamTitleText.placeholder = README_HERO_STREAM_INFO.title
+  streamCategoryText.placeholder = README_HERO_STREAM_INFO.category
   streamTitleText.dataset.placeholder = titleField.placeholder ? '1' : '0'
-  streamCategoryText.textContent = categoryField.text
   streamCategoryText.dataset.placeholder = categoryField.placeholder ? '1' : '0'
 
-  const game = categoryField.text
+  const game = categoryField.placeholder ? README_HERO_STREAM_INFO.category : categoryField.text
   const image =
     gameArtByName.get(game.toLowerCase()) ??
     (categoryField.placeholder ? README_HERO_STREAM_INFO.thumbImage : '')
@@ -5285,6 +5300,60 @@ function syncStreamInfoFields(): void {
     streamThumbImg.alt = ''
     streamThumb.dataset.placeholder = '0'
   }
+}
+
+let streamInfoPersistTimer: ReturnType<typeof setTimeout> | null = null
+
+function scheduleStreamInfoPersist(): void {
+  readStreamMetaFromSidebarInputs()
+  syncStreamInfoFields()
+  if (streamInfoPersistTimer) clearTimeout(streamInfoPersistTimer)
+  streamInfoPersistTimer = setTimeout(() => {
+    streamInfoPersistTimer = null
+    void commitStreamInfoEdits()
+  }, 350)
+}
+
+async function commitStreamInfoEdits(): Promise<void> {
+  readStreamMetaFromSidebarInputs()
+  syncStreamInfoFields()
+  await window.maka.setSettings({
+    streamTitle: relayStudioSettings.streamTitle,
+    streamCategory: relayStudioSettings.streamCategory,
+    streamDescription: relayStudioSettings.streamDescription,
+    streamChannel,
+    streamTwitchChatLink,
+    streamYoutubeChatLink,
+    streamIncludeChat,
+  })
+  await repostRelayConfigIfLive()
+  if (sessionLiveIntent || isSessionLive()) {
+    try {
+      await window.maka.publishPlatformMetadata()
+    } catch {
+      /* platform tokens optional */
+    }
+  }
+}
+
+function bindStreamInfoEditors(): void {
+  const onEdit = () => scheduleStreamInfoPersist()
+  streamTitleText.addEventListener('input', onEdit)
+  streamCategoryText.addEventListener('input', onEdit)
+  streamTitleText.addEventListener('change', () => {
+    if (streamInfoPersistTimer) {
+      clearTimeout(streamInfoPersistTimer)
+      streamInfoPersistTimer = null
+    }
+    void commitStreamInfoEdits()
+  })
+  streamCategoryText.addEventListener('change', () => {
+    if (streamInfoPersistTimer) {
+      clearTimeout(streamInfoPersistTimer)
+      streamInfoPersistTimer = null
+    }
+    void commitStreamInfoEdits()
+  })
 }
 
 async function loadGameArt(): Promise<void> {
@@ -5313,6 +5382,7 @@ function applyRelayStudioSettingsFromAppSettings(s: { streamTitle?: string; stre
   syncPlatformAlerts()
 }
 async function persistStreamMetaFromInputs(): Promise<void> {
+  readStreamMetaFromSidebarInputs()
   await window.maka.setSettings({
     streamTitle: relayStudioSettings.streamTitle,
     streamCategory: relayStudioSettings.streamCategory,

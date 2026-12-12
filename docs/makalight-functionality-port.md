@@ -104,7 +104,7 @@ Related: [makalight-port-status.md](./makalight-port-status.md), [makalight-ipc-
 | **Start Recording** | `#btn-start-recording` | **Working** | `recording:save` | `SaveRecording` | P0 |
 | Recording folder (settings) | `#btn-pick-recording-folder` | **Working** | `recording:pick-folder` | `PickRecordingFolder` | P0 |
 | **Virtual camera** | `#btn-start-vcam` | **Partial** (preview compositor) | `vcam:output-open` | `OpenVcamOutput` (no driver) | P1 |
-| Stream info panel | `#stream-info` | **Partial** (hero placeholders) | `platform:*` when live | `GetPlatformViewers` | P0 |
+| Stream info panel | `#stream-info`, `#stream-title-text`, `#stream-category-text` | **Working** (editable title/category → `settings.json`; relay `/config` + `PublishPlatformMetadata` when live) | `settings:set`, `platform:*` | `SetSettings`, `GetPlatformViewers`, `PublishPlatformMetadata` | P0 |
 
 ---
 
@@ -127,6 +127,7 @@ Related: [makalight-port-status.md](./makalight-port-status.md), [makalight-ipc-
 | --- | --- | --- | --- | --- | --- |
 | General: tray / lab / updates | `minimizeToTrayWhileLive`, … | **Partial** (tray stub) | `settings:*`, `app:update-*` | `GetSettings`, updater | P1 |
 | Streaming: encode / adaptive | `bitrateProfile`, `adaptiveEncode` | **Working** | `settings:set` + relay | `SetSettings` | P0 |
+| Streaming: title / category | `streamTitle`, `streamCategory`, `streamDescription` | **Working** (sidebar + go-live wizard; hero copy as empty-state placeholders only) | `settings:set` | `SetSettings` (`internal/settings/sanitize.go`) | P0 |
 | Backup RTMP | `backupRtmpUrl/Key` + addon | **Working** (this port) | `addons:set-settings` | `SetAddonSettings` | P0 |
 | Platform tokens | `twitchUserToken`, … | **Working** (persist) | `settings:set` | `SetSettings` | P1 |
 | QoS export | `#btn-export-qos` | **Working** | `qos:export` | `ExportQosBundle` | P1 |
@@ -182,7 +183,7 @@ Electron channel names: `src/main/index.ts`. Wails binds PascalCase Go methods i
 | --- | --- | --- | --- | --- |
 | 1 | **Relay field validation (Sky laptop)** | Chip not Ready; go-live fails | `relay.ts` cleanup/restart | `cleanup_windows.go`, `live_retry.go` |
 | 2 | **Window/game audio matrix** | Silent game/desktop meters | `window-audio:*` | `internal/audio` |
-| 3 | **Readme-hero program + stream-info** | Empty/cream program; placeholder meta | renderer compositor | `readme-hero-parity.ts` |
+| 3 | **Readme-hero program frame** | Empty/cream program monitor | renderer compositor | capture + scene layout (stream-info meta editable in sidebar) |
 | 4 | **Overlay browser capture** | Search-tab overlay never starts | `browser:*` | stubs (intentional N/A) |
 | 5 | **Active scene persistence** | Resets to Gameplay on launch | settings | add `activeSceneTemplateId` |
 | 6 | **Relay honors encode/GPU fields** | Settings ignored on `/config` | relay POST | newer relay binary |
@@ -218,6 +219,7 @@ Electron channel names: `src/main/index.ts`. Wails binds PascalCase Go methods i
 | Null-safe scene menu listeners | Partial HTML / early bundles must not throw before recording/go-live handlers register. |
 | `GetAddonSettings` / `SetAddonSettings` persisted | Custom / backup RTMP for failover — was stub; go-live deps relied on empty addon state. |
 | `OpenVcamOutput` returns `{ devicePath: null }` | Matches preload contract; preview compositor path works. |
+| Stream info sidebar inputs | Title/category persist via `SetSettings` (sanitized in Go); hero strings are placeholders, not stored values. |
 
 ---
 

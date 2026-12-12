@@ -19,6 +19,10 @@ assert.match(doc, /ListCaptureSources/)
 
 const appTs = readFileSync(join(root, 'src/renderer/app.ts'), 'utf8')
 assert.match(appTs, /isMakaLightShell\(\)\) return/)
+assert.match(appTs, /bindStreamInfoEditors/)
+
+const appHtml = readFileSync(join(root, 'src/renderer/app.html'), 'utf8')
+assert.match(appHtml, /stream-title-input/)
 
 const onboardingCss = readFileSync(join(root, 'src/renderer/onboarding.css'), 'utf8')
 assert.match(onboardingCss, /\.onboarding[\s\S]*pointer-events:\s*none/)

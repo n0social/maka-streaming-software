@@ -116,7 +116,7 @@ func (s *Store) Get() map[string]any {
 func (s *Store) Set(partial map[string]any) (map[string]any, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.merge(partial)
+	s.merge(SanitizePartial(partial))
 	raw, err := json.MarshalIndent(s.data, "", "  ")
 	if err != nil {
 		return nil, err
