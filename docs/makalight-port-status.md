@@ -91,7 +91,34 @@ Open branch `cursor/hide-addon-marketplace-c0c7` points at the same commit (`342
 | `restarts` on snapshot for UI chip | Yes | Incremented on recovery (PR #92) | **Working** |
 | Renderer WHIP / encode / go-live wizard | Shared bundle | Same bundle | **Working** (needs healthy relay) |
 
-**P0 relay parity:** merged PR #92 (`adaa0c0`); **field validation** still needed on Sky laptop before **0.1.5** tag.
+**P0 relay parity:** merged PR #92 (`adaa0c0`); **Go self-check** (`internal/relay/selfcheck.go`) adds **`relay-port`** (`127.0.0.1:38473`), **`relay-restarts`** (budget vs cap 30), and **`relay-health`** with **`relayToken`** JSON validation — **field validation** still needed on Sky laptop (no new release tag from this pass).
+
+### Sky laptop relay validation checklist (MakaLight / Wails)
+
+Run on the **Sky** Windows laptop with a **MakaLight-amd64** installer (not Electron). Label support exports **MakaLight**.
+
+| # | Step | Pass criteria |
+| --- | --- | --- |
+| 1 | Clean boot — no stray `MAKArelay.exe` / `TabcastRelay.exe` in Task Manager | `relay-orphans` detail: *no stray relay executable* or single owned PID |
+| 2 | Launch **MakaLight** fresh | Relay chip → **Ready** within ~20s; `GET http://127.0.0.1:38473/health` returns JSON with **`relayToken`** |
+| 3 | Setup wizard → **Check relay** | `verifySystem()` green on **`relay-lifecycle`**, **`relay-health`**, **`relay-binary`** (onboarding UI); full verify also reports **`relay-port`**, **`relay-restarts`**, **`relay-node`** |
+| 4 | Port probe | `relay-port` check OK — listener PID matches relay child or port free when stopped |
+| 5 | Kill relay child once (Task Manager end **node.exe** child under MakaLight, not the shell) | Chip shows recovery message; **`restarts`** on snapshot increments; **`relay-restarts`** detail shows `N/30` and chip returns **Ready** |
+| 6 | `diagnostics:export` after step 5 | Recent `verify` / `relay.autostart` lines present; restart count visible on relay snapshot |
+| 7 | **Go Live** (lab / test keys) | WHIP publishes; `/status` ingest active; quit cleanly — port **38473** released |
+
+**Automated before field run:**
+
+```bash
+cd desktop-wails && go test ./internal/relay/... -run 'SelfCheck|Probe|Restart|Listen|DefaultPort|BuildRelay' -v
+npm run verify:makalight-parity
+```
+
+Optional live relay (dev machine with `npm run prepare:relay`):
+
+```bash
+MAKA_RELAY_INTEGRATION=1 go test ./internal/relay/... -run Integration -v
+```
 
 ### 2. Capture & window (game) audio
 
@@ -139,7 +166,7 @@ Open branch `cursor/hide-addon-marketplace-c0c7` points at the same commit (`342
 | `diagnostics:list/record/clear` | Yes | `app_diagnostics.go` | **Working** |
 | `diagnostics:export` | Yes | Yes | **Working** |
 | `qos:export` | Score + grade | `internal/qos` | **Working** |
-| `diagnostics:verify` | relay-entry, lifecycle, health, **orphans/port conflict**, studio window | relay-entry, node, lifecycle, health, **relay-orphans** (Windows; PR dist-ci) | **Working** (Windows) |
+| `diagnostics:verify` | relay-entry, lifecycle, health, **orphans/port conflict**, studio window | relay-entry, node, lifecycle, **health + relayToken**, **relay-port :38473**, **relay-restarts**, **relay-orphans** (Windows) | **Working** (Windows; laptop re-test) |
 | `diagnostics:event` stream | Yes | Yes | **Working** |
 
 ### 7. Browser / embedded web studio (deprecated SKU)

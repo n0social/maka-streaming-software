@@ -3,12 +3,10 @@ package main
 import (
 	"context"
 	"fmt"
-	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
-	"strings"
 	"time"
 
 	"github.com/n0social/maka-streaming-software/desktop-wails/internal/diagnostics"
@@ -97,15 +95,11 @@ func revealPathInShell(target string) {
 	}
 }
 
-type verifyCheck struct {
-	Name   string `json:"name"`
-	Ok     bool   `json:"ok"`
-	Detail string `json:"detail"`
-}
-
 // VerifySystem — ipc diagnostics:verify (relay-focused; matches studio onboarding).
 func (a *App) VerifySystem() map[string]any {
-	checks := []verifyCheck{}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
 	entry := a.relay.EntryPath()
 	entryOk := entry != ""
 	if entryOk {
@@ -113,11 +107,6 @@ func (a *App) VerifySystem() map[string]any {
 			entryOk = false
 		}
 	}
-	checks = append(checks, verifyCheck{
-		Name:   "relay-entry",
-		Ok:     entryOk,
-		Detail: entry,
-	})
 	launch := a.relay.LaunchContext()
 	nodeOk := launch["nodeBin"] != ""
 	nodeDetail := launch["nodeBin"]
@@ -127,104 +116,47 @@ func (a *App) VerifySystem() map[string]any {
 			nodeDetail = "node\\node.exe not found beside MakaLight.exe"
 		}
 	}
-	checks = append(checks, verifyCheck{
-		Name:   "relay-node",
-		Ok:     nodeOk,
-		Detail: nodeDetail,
-	})
-	checks = append(checks, verifyCheck{
-		Name:   "relay-binary",
-		Ok:     entryOk,
-		Detail: entry,
-	})
 
 	snap := a.relay.GetSnapshot()
-	lc := snap.Lifecycle
-	lifecycleOk := lc == "ready" || lc == "running" || lc == "live"
-	detail := lc
-	if snap.Error != nil && fmt.Sprint(snap.Error) != "" {
-		detail += " — " + fmt.Sprint(snap.Error)
-	}
-	checks = append(checks, verifyCheck{
-		Name:   "relay-lifecycle",
-		Ok:     lifecycleOk,
-		Detail: detail,
-	})
-
-	healthOk := false
-	healthDetail := ""
-	req, err := http.NewRequest(http.MethodGet, relay.BaseURL+relay.HealthPath, nil)
-	if err != nil {
-		healthDetail = err.Error()
-	} else {
-		client := &http.Client{Timeout: 4 * time.Second}
-		res, err := client.Do(req)
-		if err != nil {
-			healthDetail = err.Error()
-		} else {
-			healthDetail = fmt.Sprintf("HTTP %d", res.StatusCode)
-			healthOk = res.StatusCode >= 200 && res.StatusCode < 300
-			res.Body.Close()
-		}
-	}
-	checks = append(checks, verifyCheck{
-		Name:   "relay-health",
-		Ok:     healthOk,
-		Detail: healthDetail,
-	})
-
 	ownedPid := relay.OwnedPIDFromSnapshot(snap)
 	orphan := relay.DetectOrphanRelayProcesses(ownedPid)
-	orphanOk := orphan.OrphanCount == 0 && !orphan.PortConflict
-	orphanDetail := ""
-	if orphanOk {
-		if orphan.TotalCount > 0 {
-			orphanDetail = fmt.Sprintf("%d relay process(es), none orphaned", orphan.TotalCount)
-		} else {
-			orphanDetail = "no stray relay executable"
-		}
-	} else {
-		parts := []string{}
-		if orphan.OrphanCount > 0 {
-			pidStrs := make([]string, len(orphan.OrphanPids))
-			for i, p := range orphan.OrphanPids {
-				pidStrs[i] = fmt.Sprintf("%d", p)
-			}
-			parts = append(parts, fmt.Sprintf("%d orphan PID(s): %s", orphan.OrphanCount, strings.Join(pidStrs, ", ")))
-		}
-		if orphan.PortConflict {
-			parts = append(parts, fmt.Sprintf("port %d held by PID %d", relay.DefaultPort, orphan.PortListenerPid))
-		}
-		orphanDetail = strings.Join(parts, "; ")
-	}
-	checks = append(checks, verifyCheck{
-		Name:   "relay-orphans",
-		Ok:     orphanOk,
-		Detail: orphanDetail,
-	})
+	health := relay.ProbeRelayHealth(ctx, nil, relay.BaseURL)
 
-	checks = append(checks, verifyCheck{
-		Name:   "studio-window",
-		Ok:     true,
-		Detail: "open",
+	checkRows := relay.BuildRelaySelfChecks(relay.SelfCheckInput{
+		EntryPath:  entry,
+		NodeOK:     nodeOk,
+		NodeDetail: nodeDetail,
+		Snapshot:   snap,
+		OwnedPID:   ownedPid,
+		Orphan:     orphan,
+		Health:     health,
+		StudioOpen: true,
 	})
-
-	ok := true
-	for _, c := range checks {
-		if !c.Ok {
-			ok = false
-			break
+	// relay-entry / relay-binary must reflect stat(), not path string alone
+	for i := range checkRows {
+		switch checkRows[i].Name {
+		case "relay-entry", "relay-binary":
+			checkRows[i].Ok = entryOk
 		}
 	}
 
-	outChecks := make([]map[string]any, len(checks))
-	for i, c := range checks {
+	ok := relay.VerifyChecksOK(checkRows)
+	outChecks := make([]map[string]any, len(checkRows))
+	for i, c := range checkRows {
 		outChecks[i] = map[string]any{
 			"name":   c.Name,
 			"ok":     c.Ok,
 			"detail": c.Detail,
 		}
 	}
+	level := diagnostics.Level("info")
+	msg := "Verification passed"
+	if !ok {
+		level = diagnostics.Level("warn")
+		msg = "Verification failed"
+	}
+	a.diag.Record(level, "verify", msg, "", map[string]any{"checks": outChecks})
+
 	return map[string]any{
 		"ok":          ok,
 		"checks":      outChecks,
