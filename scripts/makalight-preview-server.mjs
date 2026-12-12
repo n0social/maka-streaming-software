@@ -12,7 +12,9 @@ import { fileURLToPath } from 'node:url'
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const dist = join(root, 'desktop-wails', 'frontend', 'dist')
 const port = Number(process.env.MAKALIGHT_PREVIEW_PORT || 8765)
-const previewOnboardingComplete = process.env.MAKALIGHT_PREVIEW_ONBOARDING_COMPLETE === '1'
+const previewOnboardingComplete =
+  process.env.MAKALIGHT_PREVIEW_ONBOARDING_COMPLETE !== '0' &&
+  process.env.MAKALIGHT_PREVIEW_ONBOARDING_COMPLETE !== 'false'
 
 const MAKALIGHT_PRODUCT_NAME = 'Maka Studio Light'
 const PREVIEW_MOCK_SCRIPT = '/preview-bridge-mock.js'
