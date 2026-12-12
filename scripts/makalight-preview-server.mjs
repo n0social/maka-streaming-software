@@ -37,8 +37,6 @@ const appVersion = (() => {
   }
 })()
 
-const PREVIEW_MOCK_SCRIPT = '/preview-bridge-mock.js'
-
 const MOCK_BRIDGE = `
 (function () {
   const previewSettings = {
