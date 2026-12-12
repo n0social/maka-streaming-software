@@ -173,7 +173,8 @@ export type AddonLiveEventResult = {
 
 export type VerifyReport = {
   ok: boolean
-  checks: Array<{ name: string; ok: boolean; detail: string }>
+  summary?: string
+  checks: Array<{ name: string; ok: boolean; detail: string; hint?: string }>
   snapshot: RelaySnapshot
   diagnostics: DiagEvent[]
 }

@@ -12,6 +12,7 @@ import (
 	"github.com/n0social/maka-streaming-software/desktop-wails/internal/diagnostics"
 	"github.com/n0social/maka-streaming-software/desktop-wails/internal/relay"
 	"github.com/n0social/maka-streaming-software/desktop-wails/internal/settings"
+	"github.com/n0social/maka-streaming-software/desktop-wails/internal/tray"
 	"github.com/n0social/maka-streaming-software/desktop-wails/internal/updater"
 	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
@@ -41,6 +42,8 @@ type App struct {
 	prepareQuitOnce sync.Once
 	prepareQuitMu   sync.Mutex
 	prepareQuitAck  chan struct{}
+
+	tray *tray.Service
 }
 
 func NewApp() (*App, error) {
@@ -230,6 +233,9 @@ func (a *App) WindowMaximize() bool {
 }
 
 func (a *App) WindowClose() {
+	if a.maybeMinimizeToTrayOnClose() {
+		return
+	}
 	a.prepareQuitHandshake()
 	wailsruntime.Quit(a.ctx)
 }

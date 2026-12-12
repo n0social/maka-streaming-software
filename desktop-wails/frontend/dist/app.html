@@ -16,8 +16,8 @@
       rel="stylesheet"
     />
     <script src="./maka-bridge.js"></script>
-    <script type="module" crossorigin src="./assets/app-CggnGi3S.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/app-C13dB3OX.css">
+    <script type="module" crossorigin src="./assets/app-DzdmQBZ4.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/app-C064-f8T.css">
   </head>
   <body data-mode="studio">
     <div id="update-banner" class="update-banner hidden" hidden role="status" aria-live="polite">
@@ -476,8 +476,24 @@
                 <img id="stream-thumb-img" class="stream-thumb-img" alt="" width="96" height="128" hidden />
               </div>
               <div class="stream-meta">
-                <p class="stream-title" id="stream-title-text"></p>
-                <p class="stream-category" id="stream-category-text"></p>
+                <input
+                  class="stream-title stream-title-input"
+                  id="stream-title-text"
+                  type="text"
+                  maxlength="140"
+                  autocomplete="off"
+                  spellcheck="true"
+                  aria-label="Stream title"
+                />
+                <input
+                  class="stream-category stream-category-input"
+                  id="stream-category-text"
+                  type="text"
+                  maxlength="100"
+                  autocomplete="off"
+                  spellcheck="true"
+                  aria-label="Stream category"
+                />
                 <div class="stream-status-row">
                   <span class="stream-live-pill" id="stream-live-pill" data-live="false">Offline</span>
                   <span class="stream-viewers" id="stream-viewers" title="Viewer count when you go live">Offline</span>

@@ -28,4 +28,6 @@ assert.match(
   /GetAddonSettings/,
 )
 
+assert.match(readFileSync(join(root, 'desktop-wails/app_tray.go'), 'utf8'), /maybeMinimizeToTrayOnClose/,)
+
 console.log('makalight-functionality-port.test.mjs ok')

@@ -125,7 +125,7 @@ Related: [makalight-port-status.md](./makalight-port-status.md), [makalight-ipc-
 
 | Tab / control | Storage keys | Light status | Electron IPC | Go method | Pri |
 | --- | --- | --- | --- | --- | --- |
-| General: tray / lab / updates | `minimizeToTrayWhileLive`, … | **Partial** (tray stub) | `settings:*`, `app:update-*` | `GetSettings`, updater | P1 |
+| General: tray / lab / updates | `minimizeToTrayWhileLive`, … | **Partial** (Windows systray; `getlantern/systray`) | `settings:*`, `app:update-*` | `GetSettings`, `app_tray.go` | P1 |
 | Streaming: encode / adaptive | `bitrateProfile`, `adaptiveEncode` | **Working** | `settings:set` + relay | `SetSettings` | P0 |
 | Backup RTMP | `backupRtmpUrl/Key` + addon | **Working** (this port) | `addons:set-settings` | `SetAddonSettings` | P0 |
 | Platform tokens | `twitchUserToken`, … | **Working** (persist) | `settings:set` | `SetSettings` | P1 |
@@ -161,7 +161,7 @@ Full field matrix: [studio-settings-inventory.md](./studio-settings-inventory.md
 | Diagnostics + QoS + verify | 6 | `app_diagnostics.go`, `app_relay.go` | P0 |
 | Platform metadata | 2 | `app_platform.go` | P1 |
 | Updates | 4 | `app_update.go` | P1 |
-| Lifecycle | 1 | `app_lifecycle.go` (`AckPrepareQuit`) | P1 |
+| Lifecycle + tray | 2 | `app_lifecycle.go`, `app_tray.go` (`AckPrepareQuit`, systray) | P1 |
 | GPU options | 1 | `app_gpu.go` | P1 |
 | **Addon settings (custom RTMP)** | 2 | `app_addon_settings.go` (this port) | **P0** |
 | Browser / tabs / browse capture | ~15 | `app_stubs.go` | N/A |
@@ -186,16 +186,16 @@ Electron channel names: `src/main/index.ts`. Wails binds PascalCase Go methods i
 | 4 | **Overlay browser capture** | Search-tab overlay never starts | `browser:*` | stubs (intentional N/A) |
 | 5 | **Active scene persistence** | Resets to Gameplay on launch | settings | add `activeSceneTemplateId` |
 | 6 | **Relay honors encode/GPU fields** | Settings ignored on `/config` | relay POST | newer relay binary |
-| 7 | **Minimize-to-tray while live** | No tray icon | Electron tray | not ported |
-| 8 | **Virtual camera device output** | No system “Maka” cam | `virtual-camera.ts` | `vcam:*` stubs |
-| 9 | **Phone pair WebRTC** | No LAN camera | `phone-pair:*` | stubs |
-| 10 | **Addon host + marketplace** | No installable addons | `addon-host` | stubs (UI hidden) |
+| 7 | **Virtual camera device output** | No system “Maka” cam | `virtual-camera.ts` | `vcam:*` stubs |
+| 8 | **Phone pair WebRTC** | No LAN camera | `phone-pair:*` | stubs |
+| 9 | **Addon host + marketplace** | No installable addons | `addon-host` | stubs (UI hidden) |
 
 ### P1
 
 | Item | Notes |
 | --- | --- |
 | Cooperative quit | PR #94 — `AckPrepareQuit` |
+| Minimize-to-tray while live | `app_tray.go` + `internal/tray` (Windows); close while `lifecycle=live` hides window |
 | Dist CI / full `frontend/dist` in releases | `verify:makalight-dist` |
 | Top bar / hero chrome | Ongoing parity slices |
 | Twitch IRC / alert feed | Renderer-only |
@@ -218,6 +218,7 @@ Electron channel names: `src/main/index.ts`. Wails binds PascalCase Go methods i
 | Null-safe scene menu listeners | Partial HTML / early bundles must not throw before recording/go-live handlers register. |
 | `GetAddonSettings` / `SetAddonSettings` persisted | Custom / backup RTMP for failover — was stub; go-live deps relied on empty addon state. |
 | `OpenVcamOutput` returns `{ devicePath: null }` | Matches preload contract; preview compositor path works. |
+| Wails systray + `beforeClose` hide while live | Ports Electron `maybeMinimizeToTray` / tray menu (`src/main/tray.ts`). |
 
 ---
 
