@@ -70,7 +70,8 @@ jobs:
         run: |
           NODE_VER=22.16.0
           curl -fsSL -o node.zip "https://nodejs.org/dist/v${NODE_VER}/node-v${NODE_VER}-win-x64.zip"
-          unzip -q node.zip
+          # Git Bash on windows-latest often lacks unzip; tar handles the Node zip layout.
+          tar -xf node.zip
           mkdir -p node-stage
           cp "node-v${NODE_VER}-win-x64/node.exe" node-stage/node.exe
           echo "MAKA_NODE_STAGE=${GITHUB_WORKSPACE}/node-stage/node.exe" >> "$GITHUB_ENV"
