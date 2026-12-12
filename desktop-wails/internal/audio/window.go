@@ -120,8 +120,15 @@ func (s *WindowService) Start(sourceID string) StartResult {
 		return StartResult{Ok: false, Message: msg}
 	}
 	s.cmd = cmd
-	go s.pumpPCM(stdout, active, cancel)
+	go s.pumpPCM(stdout, cmd, active, cancel)
 	return StartResult{Ok: true, Session: active}
+}
+
+func reapWorker(cmd *exec.Cmd) {
+	if cmd == nil {
+		return
+	}
+	_ = cmd.Wait()
 }
 
 func waitWorkerReady(stderr io.Reader, cmd *exec.Cmd, timeout time.Duration) (message string, ok bool) {
@@ -131,9 +138,15 @@ func waitWorkerReady(stderr io.Reader, cmd *exec.Cmd, timeout time.Duration) (me
 	}
 	ch := make(chan outcome, 1)
 	go func() {
-		sc := bufio.NewScanner(stderr)
-		for sc.Scan() {
-			line := strings.TrimSpace(sc.Text())
+		br := bufio.NewReader(stderr)
+		for {
+			line, err := br.ReadString('\n')
+			if err != nil && len(line) == 0 {
+				_ = cmd.Wait()
+				ch <- outcome{message: captureFailMessage}
+				return
+			}
+			line = strings.TrimSpace(line)
 			switch {
 			case line == workerReadyLine:
 				go func() { _, _ = io.Copy(os.Stderr, stderr) }()
@@ -146,20 +159,35 @@ func waitWorkerReady(stderr io.Reader, cmd *exec.Cmd, timeout time.Duration) (me
 				ch <- outcome{message: unavailableMessage}
 				return
 			}
+			if err != nil {
+				_ = cmd.Wait()
+				ch <- outcome{message: captureFailMessage}
+				return
+			}
 		}
-		_ = cmd.Wait()
-		ch <- outcome{message: captureFailMessage}
 	}()
 	select {
 	case o := <-ch:
 		return o.message, o.ready
 	case <-time.After(timeout):
+		if cmd.Process != nil {
+			_ = cmd.Process.Kill()
+		}
+		reapWorker(cmd)
 		return captureFailMessage, false
 	}
 }
 
-func (s *WindowService) pumpPCM(r io.Reader, session int, cancel context.CancelFunc) {
+func (s *WindowService) pumpPCM(r io.Reader, cmd *exec.Cmd, session int, cancel context.CancelFunc) {
 	defer cancel()
+	defer func() {
+		s.mu.Lock()
+		if s.cmd == cmd {
+			s.cmd = nil
+		}
+		s.mu.Unlock()
+		reapWorker(cmd)
+	}()
 	br := bufio.NewReader(r)
 	for {
 		pcm, err := readPcmFrameFromBuf(br)
@@ -167,11 +195,11 @@ func (s *WindowService) pumpPCM(r io.Reader, session int, cancel context.CancelF
 			return
 		}
 		s.mu.Lock()
-		if session != s.session {
-			s.mu.Unlock()
+		stale := session != s.session
+		s.mu.Unlock()
+		if stale {
 			return
 		}
-		s.mu.Unlock()
 		s.emit(PcmEvent{Session: session, Pcm: pcm})
 	}
 }
@@ -229,11 +257,12 @@ func resolveWorkerLayout() (workerLayout, error) {
 	for _, root := range candidateRepoRoots() {
 		root = filepath.Clean(root)
 		script := filepath.Join(root, "desktop-wails", "scripts", "window-audio-worker.mjs")
-		if fileExists(script) {
+		modules := filepath.Join(root, "node_modules")
+		if fileExists(script) && dirExists(filepath.Join(modules, "loopback-capture")) {
 			return workerLayout{
 				script:      script,
 				cwd:         root,
-				nodeModules: filepath.Join(root, "node_modules"),
+				nodeModules: modules,
 			}, nil
 		}
 	}

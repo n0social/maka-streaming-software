@@ -93,6 +93,20 @@ func TestWaitWorkerReadySignals(t *testing.T) {
 	if ok || msg != "device busy" {
 		t.Fatalf("error: ok=%v msg=%q", ok, msg)
 	}
+
+	missing := strings.NewReader("loopback-capture unavailable: Error: Cannot find module\n")
+	cmd3 := exec.Command(os.Args[0], "-test.run=^$")
+	if err := cmd3.Start(); err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		_ = cmd3.Process.Kill()
+		_ = cmd3.Wait()
+	}()
+	msg, ok = waitWorkerReady(missing, cmd3, time.Second)
+	if ok || msg != unavailableMessage {
+		t.Fatalf("missing module: ok=%v msg=%q", ok, msg)
+	}
 }
 
 func TestResolveWorkerLayoutDevTree(t *testing.T) {
@@ -122,7 +136,7 @@ func TestPumpPCMEmits(t *testing.T) {
 	defer cancel()
 	done := make(chan struct{})
 	go func() {
-		svc.pumpPCM(bytes.NewReader(wire.Bytes()), 0, cancel)
+		svc.pumpPCM(bytes.NewReader(wire.Bytes()), nil, 0, cancel)
 		close(done)
 	}()
 	select {

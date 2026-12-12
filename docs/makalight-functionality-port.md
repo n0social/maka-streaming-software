@@ -112,11 +112,11 @@ Related: [makalight-port-status.md](./makalight-port-status.md), [makalight-ipc-
 
 | Control | DOM / handler | Light status | Electron IPC | Go method | Pri |
 | --- | --- | --- | --- | --- | --- |
-| Desktop loopback | `#audio-desktop`, meters | **Partial** (Windows WASAPI) | `window-audio:*` | `StartWindowAudio`, `onWindowAudioPcm` | P0 |
-| Game-linked audio | `#audio-game` | **Partial** | same | same | P0 |
+| Desktop loopback | `#audio-desktop`, meters | **Partial** (Windows WASAPI) | `window-audio:*` + renderer loopback | `StartWindowAudio`, `onWindowAudioPcm` | P0 |
+| Game-linked audio | `#audio-game` | **Partial** (handshake + worker hardened; hardware matrix) | same | same | P0 |
 | Mic meter | `#mic-meter` | **Renderer-only** | — | — | P0 |
 | Desktop output picker | `#btn-desktop-audio-settings` | **Partial** | settings | `SetSettings` | P1 |
-| Game refresh gear | `#btn-game-audio-settings` | **Partial** | `window-audio:start` | `StartWindowAudio` | P0 |
+| Game refresh gear | `#btn-game-audio-settings` | **Partial** (re-bind; matrix W4) | `window-audio:start` | `StartWindowAudio` | P0 |
 | Mute channel names | label click handlers | **Renderer-only** | WHIP `replaceTrack` | — | P0 |
 
 ---
@@ -181,7 +181,7 @@ Electron channel names: `src/main/index.ts`. Wails binds PascalCase Go methods i
 | # | Item | Symptom / risk | Electron ref | Go / renderer |
 | --- | --- | --- | --- | --- |
 | 1 | **Relay field validation (Sky laptop)** | Chip not Ready; go-live fails | `relay.ts` cleanup/restart | `cleanup_windows.go`, `live_retry.go` |
-| 2 | **Window/game audio matrix** | Silent game/desktop meters | `window-audio:*` | `internal/audio` |
+| 2 | **Window/game audio matrix** | Silent game/desktop meters | `window-audio:*` | `internal/audio`, [windows test matrix](./makalight-window-audio-windows-test-matrix.md) — automated Go/stage tests green; **W1–W12** hardware sign-off |
 | 3 | **Readme-hero program + stream-info** | Empty/cream program; placeholder meta | renderer compositor | `readme-hero-parity.ts` |
 | 4 | **Overlay browser capture** | Search-tab overlay never starts | `browser:*` | stubs (intentional N/A) |
 | 5 | **Active scene persistence** | Resets to Gameplay on launch | settings | add `activeSceneTemplateId` |
@@ -213,6 +213,7 @@ Electron channel names: `src/main/index.ts`. Wails binds PascalCase Go methods i
 
 | Fix | Why |
 | --- | --- |
+| WASAPI worker hardening | stdout backpressure / `EPIPE`, stderr READY handshake, worker reap on stop/timeout — [step-2 audio](./makalight-debug-step-2-audio.md), [Windows matrix](./makalight-window-audio-windows-test-matrix.md). |
 | Onboarding overlay `pointer-events: none` | Full-screen tour captured clicks; spotlight targets (scenes, Go Live) felt dead. |
 | MakaLight skips auto onboarding on studio entry | Light skips intro; auto-tour blocked the whole UI for new profiles. |
 | Null-safe scene menu listeners | Partial HTML / early bundles must not throw before recording/go-live handlers register. |

@@ -16,6 +16,7 @@ assert.match(doc, /btn-go-live-sidebar/)
 assert.match(doc, /PickSceneImageFile/)
 assert.match(doc, /SaveRecording/)
 assert.match(doc, /ListCaptureSources/)
+assert.match(doc, /makalight-window-audio-windows-test-matrix/)
 
 const appTs = readFileSync(join(root, 'src/renderer/app.ts'), 'utf8')
 assert.match(appTs, /isMakaLightShell\(\)\) return/)
