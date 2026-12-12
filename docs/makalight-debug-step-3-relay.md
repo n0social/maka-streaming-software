@@ -32,7 +32,7 @@ wails dev
 ```
 
 1. Relay chip → **Ready** within ~20s (auto-start on launch).
-2. Onboarding **Check relay** → all three: `relay-lifecycle`, `relay-health`, `relay-binary`.
+2. Onboarding **Check relay** → `relay-lifecycle`, `relay-health`, `relay-binary` (wizard). Full **Verify** also checks `relay-port` (`127.0.0.1:38473`), `relay-restarts` (`N/30`), `relay-node`, `relay-orphans`.
 3. **Go Live** (test keys / lab mode) → WHIP publishes via `PublishWhipOffer`, meters move, relay `/status` shows ingest.
 
 ## Pass criteria
