@@ -5,6 +5,8 @@ Windows streaming studio: **Go + WebView2** + open [MAKA.relay](../relay/). Same
 **Migration plan:** [docs/wails-migration-plan.md](../docs/wails-migration-plan.md)  
 **Port checklist (step-by-step):** [docs/makalight-port-checklist.md](../docs/makalight-port-checklist.md)
 
+**Studio visual source of truth (MVP / flagship mock):** [docs/readme-hero.png](../docs/readme-hero.png) and [docs/studio-redesign-handoff.md](../docs/studio-redesign-handoff.md). MakaLight uses the **same** `src/renderer` bundle as Electron after `makalight:bundle` — not legacy Tabcast store art or old captures with the addon marketplace. Do **not** fork a separate `makalight.css` unless product copy-only deltas are required.
+
 Electron (`npm run dist`) is **not** actively developed here; it remains a **benchmark baseline**.
 
 ## Status — 0.1.4 (release track)
