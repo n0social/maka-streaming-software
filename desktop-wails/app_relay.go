@@ -16,8 +16,10 @@ import (
 
 func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
+	a.wireAutoUpdate()
 	go a.emitRelayLoop()
 	go a.autoStartRelay()
+	go a.autoCheckUpdatesOnStartup()
 }
 
 func (a *App) autoStartRelay() {
