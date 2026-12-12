@@ -163,8 +163,8 @@ Open branch `cursor/hide-addon-marketplace-c0c7` points at the same commit (`342
 
 | Item | Electron | MakaLight | Status |
 | --- | --- | --- | --- |
-| `app:update-status` / check / download / install | `electron-updater` | Stubs (`idle` only) | **Not ported** |
-| `onUpdateStatus` | Yes | Never emitted | **Not ported** |
+| `app:update-status` / check / download / install | `electron-updater` | GitHub `makalight-v*` + NSIS installer (`internal/updater`) | **Working** (Windows install; dev/`go run` = Dev build) |
+| `onUpdateStatus` | Yes | Emits on check/download/install | **Working** |
 
 ### 10. Phone companion, vcam, GPU helpers
 
@@ -203,8 +203,8 @@ Full key list: **75** methods on `MakaBridge` (+ 1 Wails-only listener). Every k
 | Implementation bucket | Count (approx.) | Examples |
 | --- | --- | --- |
 | **Go implemented** | ~35 | Relay, settings, capture, window audio, recording, platform, diagnostics, shell |
-| **Go stub** (`app_stubs.go`) | ~39 | Browser, addons, updates, phone, vcam, browse capture |
-| **Events emitted** | 6 channels | `relay:update`, `app:mode`, `window-audio:pcm`, `diagnostics:event`, `shell:stream` |
+| **Go stub** (`app_stubs.go`) | ~35 | Browser, addons, phone, vcam, browse capture |
+| **Events emitted** | 7 channels | `relay:update`, `app:mode`, `app:update-status`, `window-audio:pcm`, `diagnostics:event`, `shell:stream` |
 
 Electron exposes **~85** `ipcMain.handle` routes in `src/main/index.ts` (includes `addon-runtime:*`, `layout:metrics`, legacy `phone-pair` aliases). MakaLight does not need 1:1 **channel names**—only **bridge** parity, which is verified by script.
 
@@ -222,7 +222,7 @@ Electron exposes **~85** `ipcMain.handle` routes in `src/main/index.ts` (include
 | ~~**Release dist integrity (CI)**~~ | `verify:makalight-dist` in CI + `makalight:debug` (PR dist-ci) |
 | ~~**`diagnostics:verify` orphan / port 38473**~~ | `DetectOrphanRelayProcesses` in Go (PR dist-ci) |
 | ~~**P1 `listGpuOptions`**~~ | PR gpu-options — `ListGpuOptions` / Win32 CIM parity |
-| **P2** | **Auto-update** | Electron has `electron-updater`; MakaLight manual install today |
+| ~~**P2 Auto-update**~~ | GitHub releases + studio banner | Implemented on MakaLight |
 | **P2** | **Phone / vcam** | Optional; marketplace-gated on Electron roadmap |
 | **P2** | **Addon host** | Only when marketplace UI uncomments |
 
@@ -249,7 +249,7 @@ Electron exposes **~85** `ipcMain.handle` routes in `src/main/index.ts` (include
 3. ~~**`TABCAST_*` child environment**~~ — merged PR #92  
 4. **In-app browser / browse capture** — intentional **never** on MakaLight; deprecated on baseline UI  
 5. **Addon marketplace + install + runtime** — stubs; baseline Electron also hides UI  
-6. **Auto-update (`app:update-*`)** — stubs  
+6. ~~**Auto-update (`app:update-*`)**~~ — GitHub `makalight-v*` updater  
 7. **Phone pair WebRTC (`phone-pair:*`)** — stubs  
 8. **Virtual camera pipeline (`vcam:*`)** — stubs (UI button visible)  
 9. ~~**`system:list-gpu-options`**~~ — `internal/gpu` (PR gpu-options; Windows laptop validation)  

@@ -12,6 +12,7 @@ import (
 	"github.com/n0social/maka-streaming-software/desktop-wails/internal/diagnostics"
 	"github.com/n0social/maka-streaming-software/desktop-wails/internal/relay"
 	"github.com/n0social/maka-streaming-software/desktop-wails/internal/settings"
+	"github.com/n0social/maka-streaming-software/desktop-wails/internal/updater"
 	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
@@ -30,6 +31,7 @@ type App struct {
 	capture  *capture.Service
 	winAudio *audio.WindowService
 	diag     *diagnostics.Store
+	updates  *updater.Service
 	appMode  string
 
 	prepareQuitOnce sync.Once
@@ -54,6 +56,7 @@ func NewApp() (*App, error) {
 	}
 	app.winAudio = audio.NewWindowService(app.emitWindowAudioPcm)
 	app.diag = diagnostics.NewStore(app.emitDiagnostic)
+	app.updates = newUpdateService()
 	return app, nil
 }
 

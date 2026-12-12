@@ -34,12 +34,6 @@ func (a *App) DispatchAddonLiveEvent(event map[string]any, ctx map[string]any) [
 func (a *App) RunAddonAction(addonId, actionId string, ctx map[string]any) map[string]any {
 	return map[string]any{"ok": false}
 }
-func (a *App) GetUpdateStatus() map[string]any {
-	return map[string]any{"status": "idle", "version": nil, "percent": nil, "error": nil}
-}
-func (a *App) CheckForUpdates() map[string]any  { return a.GetUpdateStatus() }
-func (a *App) DownloadUpdate() map[string]any { return a.GetUpdateStatus() }
-func (a *App) InstallUpdate()                   {}
 func (a *App) GetPhonePair() map[string]any     { return map[string]any{} }
 func (a *App) SubmitPhoneWebrtcAnswer(answer map[string]any) map[string]any { return map[string]any{"ok": false} }
 func (a *App) GetPhoneWebRtcIceServers() []any  { return []any{} }
