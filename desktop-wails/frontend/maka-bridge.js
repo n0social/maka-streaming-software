@@ -46,6 +46,7 @@
     setMode: (mode) => bind('SetMode', mode),
     exitSettingsMode: () => bind('ExitSettingsMode'),
     getVersionInfo: () => bind('GetVersionInfo'),
+    getStudioPortFlags: () => bind('GetStudioPortFlags'),
     getVcamCapability: () => bind('GetVcamCapability'),
     openVcamOutput: () => bind('OpenVcamOutput'),
     closeVcamOutput: () => bind('CloseVcamOutput'),

@@ -1,5 +1,7 @@
 package main
 
+import "runtime"
+
 // Browser and studio stubs return Electron-shaped empties until each ipcMain handler is ported 1:1.
 
 func (a *App) BrowserNavigate(url string) any    { return nil }
@@ -16,7 +18,17 @@ func (a *App) BrowserPopoutChat(url string)      {}
 func (a *App) GetBrowseCaptureTarget() any       { return nil }
 func (a *App) SetBrowseCaptureActive(active bool) bool { return false }
 
-func (a *App) GetVcamCapability() map[string]any          { return map[string]any{"supported": false} }
+func (a *App) GetVcamCapability() map[string]any {
+	return map[string]any{
+		"canOutputToDevice":   false,
+		"previewOnly":         false,
+		"platform":            runtime.GOOS,
+		"limitationMessage":   "Virtual camera is not available in Maka Studio Light yet.",
+		"recommendedFallback": nil,
+		"mirrorWindow":        false,
+		"devicePath":          nil,
+	}
+}
 func (a *App) OpenVcamOutput()                              {}
 func (a *App) CloseVcamOutput()                             {}
 func (a *App) PushVcamFrame(dataUrl string)               {}
@@ -35,11 +47,18 @@ func (a *App) RunAddonAction(addonId, actionId string, ctx map[string]any) map[s
 	return map[string]any{"ok": false}
 }
 func (a *App) GetUpdateStatus() map[string]any {
-	return map[string]any{"status": "idle", "version": nil, "percent": nil, "error": nil}
+	return map[string]any{"state": "idle"}
 }
 func (a *App) CheckForUpdates() map[string]any  { return a.GetUpdateStatus() }
 func (a *App) DownloadUpdate() map[string]any { return a.GetUpdateStatus() }
 func (a *App) InstallUpdate()                   {}
-func (a *App) GetPhonePair() map[string]any     { return map[string]any{} }
+func (a *App) GetPhonePair() map[string]any {
+	return map[string]any{
+		"status":     "waiting",
+		"pairUrl":    nil,
+		"lanAddress": nil,
+		"port":       38474,
+	}
+}
 func (a *App) SubmitPhoneWebrtcAnswer(answer map[string]any) map[string]any { return map[string]any{"ok": false} }
 func (a *App) GetPhoneWebRtcIceServers() []any  { return []any{} }

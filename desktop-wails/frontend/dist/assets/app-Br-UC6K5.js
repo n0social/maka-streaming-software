@@ -217,6 +217,21 @@ function viewerStatusLabel(isLive, count) {
     title: "This session is live on this machine. The relay has not reported a platform viewer count."
   };
 }
+const README_HERO_STREAM_INFO = {
+  title: "Epic Fantasy Raids & Chill",
+  category: "Fantasy Games",
+  thumbImage: "assets/games/world-of-warcraft.jpg"
+};
+function readmeHeroStreamTitle(savedTitle) {
+  const trimmed = savedTitle.trim();
+  if (trimmed) return { text: trimmed, placeholder: false };
+  return { text: README_HERO_STREAM_INFO.title, placeholder: true };
+}
+function readmeHeroStreamCategory(savedCategory) {
+  const trimmed = savedCategory.trim();
+  if (trimmed) return { text: trimmed, placeholder: false };
+  return { text: README_HERO_STREAM_INFO.category, placeholder: true };
+}
 const TWITCH_LOGIN$1 = /^[a-zA-Z0-9_]{2,25}$/;
 const YOUTUBE_VIDEO_ID$1 = /^[A-Za-z0-9_-]{11}$/;
 const ALERT_HOLD_MS = 3500;
@@ -3199,6 +3214,8 @@ class SetupWizard {
     nextBtn.disabled = false;
   }
 }
+const ELECTRON_STUDIO_PRODUCT_NAME = "Maka Studio";
+const MAKALIGHT_STUDIO_PRODUCT_NAME = "Maka Studio Light";
 const SETTINGS_TAB_IDS = [
   "general",
   "streaming",
@@ -3263,8 +3280,25 @@ function applySettingsToForm(s) {
     setActiveSettingsTab(document.getElementById("settings-view"), tab);
   }
 }
+function studioProductDisplayName(info) {
+  const fromBridge = info.productName?.trim();
+  if (fromBridge) return fromBridge;
+  const isLight = Boolean(
+    window.go?.main?.App
+  );
+  return isLight ? MAKALIGHT_STUDIO_PRODUCT_NAME : ELECTRON_STUDIO_PRODUCT_NAME;
+}
+function applyStudioProductBranding(productName) {
+  const wordmark = document.querySelector(".brand-lockup .wordmark");
+  if (wordmark) wordmark.textContent = productName;
+  const center = document.getElementById("topbar-center-title");
+  if (center) center.textContent = productName;
+  document.title = `${productName} — Streaming`;
+}
 async function refreshVersionLabels(maka) {
   const info = await maka.getVersionInfo();
+  const productName = studioProductDisplayName(info);
+  applyStudioProductBranding(productName);
   const appLine = `App v${info.appVersion}`;
   const relayLine = info.relayVersion ? `Relay v${info.relayVersion}` : "Relay —";
   const appVersionTop = document.getElementById("app-version-label");
@@ -3276,7 +3310,7 @@ async function refreshVersionLabels(maka) {
   const footer = document.getElementById("settings-footer-version");
   if (settingsApp) settingsApp.textContent = appLine;
   if (settingsRelay) settingsRelay.textContent = relayLine;
-  if (footer) footer.textContent = `Maka ${appLine} · ${relayLine}`;
+  if (footer) footer.textContent = `${productName} ${appLine} · ${relayLine}`;
 }
 async function populateGpuSelect(maka, selected) {
   const select = document.getElementById("set-gpu-pref");
@@ -3550,6 +3584,7 @@ const programAlertKicker = document.getElementById("program-alert-kicker");
 const programAlertName = document.getElementById("program-alert-name");
 const programAlertAmount = document.getElementById("program-alert-amount");
 const programAlertMessage = document.getElementById("program-alert-message");
+const streamThumb = document.getElementById("stream-thumb");
 const streamThumbImg = document.getElementById("stream-thumb-img");
 const streamTitleText = document.getElementById("stream-title-text");
 const streamCategoryText = document.getElementById("stream-category-text");
@@ -7876,19 +7911,24 @@ function formatStreamDuration(ms) {
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 function syncStreamInfoFields() {
-  const title = relayStudioSettings.streamTitle.trim();
-  const game = relayStudioSettings.streamCategory.trim();
-  streamTitleText.textContent = title;
-  streamCategoryText.textContent = game;
-  const image = game ? gameArtByName.get(game.toLowerCase()) : "";
+  const titleField = readmeHeroStreamTitle(relayStudioSettings.streamTitle);
+  const categoryField = readmeHeroStreamCategory(relayStudioSettings.streamCategory);
+  streamTitleText.textContent = titleField.text;
+  streamTitleText.dataset.placeholder = titleField.placeholder ? "1" : "0";
+  streamCategoryText.textContent = categoryField.text;
+  streamCategoryText.dataset.placeholder = categoryField.placeholder ? "1" : "0";
+  const game = categoryField.text;
+  const image = gameArtByName.get(game.toLowerCase()) ?? (categoryField.placeholder ? README_HERO_STREAM_INFO.thumbImage : "");
   if (image) {
     if (streamThumbImg.getAttribute("src") !== image) streamThumbImg.src = image;
     streamThumbImg.alt = `${game} box art`;
     streamThumbImg.hidden = false;
+    streamThumb.dataset.placeholder = categoryField.placeholder ? "1" : "0";
   } else {
     streamThumbImg.hidden = true;
     streamThumbImg.removeAttribute("src");
     streamThumbImg.alt = "";
+    streamThumb.dataset.placeholder = "0";
   }
 }
 async function loadGameArt() {

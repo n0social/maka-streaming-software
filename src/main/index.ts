@@ -689,9 +689,26 @@ function registerIpc(): void {
   })
   ipcMain.handle('app:get-version-info', () => ({
     appVersion: app.getVersion(),
+    productName: 'Maka Studio',
     relayVersion: relay.getSnapshot().health?.version ?? null,
     platform: process.platform,
   }))
+  ipcMain.handle('app:studio-port-flags', (event) => {
+    if (!studioOk(event)) {
+      return {
+        virtualCamera: true,
+        phonePair: true,
+        autoUpdate: true,
+        minimizeToTrayWhileLive: true,
+      }
+    }
+    return {
+      virtualCamera: true,
+      phonePair: true,
+      autoUpdate: true,
+      minimizeToTrayWhileLive: true,
+    }
+  })
   ipcMain.handle('vcam:get-capability', (event) => {
     if (!studioOk(event)) return getVirtualCameraCapability()
     return getVirtualCameraCapability()

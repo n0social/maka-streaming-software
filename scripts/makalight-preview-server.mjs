@@ -14,9 +14,22 @@ const dist = join(root, 'desktop-wails', 'frontend', 'dist')
 const port = Number(process.env.MAKALIGHT_PREVIEW_PORT || 8765)
 const previewOnboardingComplete = process.env.MAKALIGHT_PREVIEW_ONBOARDING_COMPLETE === '1'
 
+const MAKALIGHT_PRODUCT_NAME = 'Maka Studio Light'
+const PREVIEW_MOCK_SCRIPT = '/preview-bridge-mock.js'
+
 const appVersion = (() => {
   try {
-    return JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version
+    const embedded = readFileSync(
+      join(root, 'desktop-wails', 'internal', 'appmeta', 'product_version.txt'),
+      'utf8',
+    ).trim()
+    if (embedded) return embedded
+  } catch {
+    // fall through
+  }
+  try {
+    return JSON.parse(readFileSync(join(root, 'desktop-wails', 'wails.json'), 'utf8')).info
+      .productVersion
   } catch {
     return '0.0.0'
   }
@@ -26,7 +39,12 @@ const PREVIEW_MOCK_SCRIPT = '/preview-bridge-mock.js'
 
 const MOCK_BRIDGE = `
 window.go = { main: { App: {
-  GetVersionInfo: () => ({ appVersion: ${JSON.stringify(appVersion)}, relayVersion: null, platform: 'linux' }),
+  GetVersionInfo: () => ({
+    appVersion: ${JSON.stringify(appVersion)},
+    productName: ${JSON.stringify(MAKALIGHT_PRODUCT_NAME)},
+    relayVersion: null,
+    platform: 'linux',
+  }),
   GetRelay: () => ({ lifecycle: 'stopped', health: null, status: null, error: null, pid: null }),
   GetSettings: () => ({
     bitrateProfile: '720p30', adaptiveEncode: true, startupMode: 'studio',
@@ -58,8 +76,23 @@ window.go = { main: { App: {
   },
   ListCaptureSources: () => [],
   ListAddonPanels: () => [],
-  GetPhonePair: () => ({ paired: false, qrDataUrl: null }),
-  GetVcamCapability: () => ({ supported: false }),
+  GetStudioPortFlags: () => ({
+    virtualCamera: false,
+    phonePair: false,
+    autoUpdate: false,
+    minimizeToTrayWhileLive: false,
+  }),
+  GetPhonePair: () => ({ status: 'waiting', pairUrl: null, lanAddress: null, port: 38474 }),
+  GetVcamCapability: () => ({
+    canOutputToDevice: false,
+    previewOnly: false,
+    platform: 'linux',
+    limitationMessage: 'Virtual camera is not available in Maka Studio Light yet.',
+    recommendedFallback: null,
+    mirrorWindow: false,
+    devicePath: null,
+  }),
+  GetUpdateStatus: () => ({ state: 'idle' }),
   BrowserTabs: () => [],
   BrowserState: () => ({ url: '', title: '', canGoBack: false, canGoForward: false }),
 }}};

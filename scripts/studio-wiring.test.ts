@@ -19,6 +19,13 @@ import {
   viewerStatusLabel,
 } from '../src/shared/studio-controls.ts'
 import { README_HERO_STREAM_INFO, readmeHeroStreamTitle, readmeHeroStreamCategory } from '../src/shared/readme-hero-parity.ts'
+import {
+  ELECTRON_STUDIO_PRODUCT_NAME,
+  MAKALIGHT_STUDIO_PRODUCT_NAME,
+} from '../src/shared/studio-product.ts'
+
+assert.equal(ELECTRON_STUDIO_PRODUCT_NAME, 'Maka Studio')
+assert.equal(MAKALIGHT_STUDIO_PRODUCT_NAME, 'Maka Studio Light')
 
 const existing = [
   { id: 'custom-1', name: 'Intro' },
@@ -207,6 +214,20 @@ assert.match(relayTs, /detached: true/)
 assert.match(relayTs, /killProcessTree/)
 assert.equal(relayTs.includes('web-relay-dev.mjs'), false)
 assert.match(mainTs, /void relay\.start\(\)/)
+assert.match(mainTs, /productName:\s*'Maka Studio'/)
+const settingsViewTs = readFileSync(
+  new URL('../src/renderer/settings-view.ts', import.meta.url),
+  'utf8',
+)
+assert.match(settingsViewTs, /applyStudioProductBranding/)
+const previewSrc = readFileSync(
+  new URL('./makalight-preview-server.mjs', import.meta.url),
+  'utf8',
+)
+assert.match(previewSrc, /product_version\.txt/)
+assert.match(previewSrc, /preview-bridge-mock/)
+assert.match(previewSrc, /Maka Studio Light/)
+assert.match(previewSrc, /productName:/)
 
 const sleeper = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], {
   detached: true,

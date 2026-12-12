@@ -15,6 +15,10 @@ function isSettingsTabId(value: string): value is SettingsTabId {
   return (SETTINGS_TAB_IDS as readonly string[]).includes(value)
 }
 import { ENCODE_PROFILE_ORDER, encodeProfileSpec } from '../shared/stream-encode-profiles'
+import {
+  ELECTRON_STUDIO_PRODUCT_NAME,
+  MAKALIGHT_STUDIO_PRODUCT_NAME,
+} from '../shared/studio-product'
 
 export type SettingsViewHooks = {
   onLabModeChange: (labMode: boolean) => void
@@ -86,8 +90,27 @@ function applySettingsToForm(s: AppSettings): void {
   }
 }
 
+function studioProductDisplayName(info: { productName?: string }): string {
+  const fromBridge = info.productName?.trim()
+  if (fromBridge) return fromBridge
+  const isLight = Boolean(
+    (window as unknown as { go?: { main?: { App?: unknown } } }).go?.main?.App,
+  )
+  return isLight ? MAKALIGHT_STUDIO_PRODUCT_NAME : ELECTRON_STUDIO_PRODUCT_NAME
+}
+
+export function applyStudioProductBranding(productName: string): void {
+  const wordmark = document.querySelector<HTMLElement>('.brand-lockup .wordmark')
+  if (wordmark) wordmark.textContent = productName
+  const center = document.getElementById('topbar-center-title')
+  if (center) center.textContent = productName
+  document.title = `${productName} — Streaming`
+}
+
 async function refreshVersionLabels(maka: MakaBridge): Promise<void> {
   const info = await maka.getVersionInfo()
+  const productName = studioProductDisplayName(info)
+  applyStudioProductBranding(productName)
   const appLine = `App v${info.appVersion}`
   const relayLine = info.relayVersion ? `Relay v${info.relayVersion}` : 'Relay —'
   const appVersionTop = document.getElementById('app-version-label')
@@ -99,7 +122,7 @@ async function refreshVersionLabels(maka: MakaBridge): Promise<void> {
   const footer = document.getElementById('settings-footer-version')
   if (settingsApp) settingsApp.textContent = appLine
   if (settingsRelay) settingsRelay.textContent = relayLine
-  if (footer) footer.textContent = `Maka ${appLine} · ${relayLine}`
+  if (footer) footer.textContent = `${productName} ${appLine} · ${relayLine}`
 }
 
 async function populateGpuSelect(maka: MakaBridge, selected: string): Promise<void> {
