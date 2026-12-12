@@ -11,7 +11,7 @@ import { homedir } from 'node:os'
 import { join, dirname, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { assertBundleBlock, patchProjectNsi } from './makalight-nsis-patch.mjs'
+import { assertBundleBlock, patchCompressor, patchProjectNsi } from './makalight-nsis-patch.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const binDir = process.argv[2] ? join(process.cwd(), process.argv[2]) : join(root, 'desktop-wails', 'build', 'bin')
@@ -166,6 +166,7 @@ function main() {
   }
 
   let nsi = readFileSync(projectNsi, 'utf8')
+  nsi = patchCompressor(nsi)
   try {
     const { nsi: patched, patched: didPatch } = patchProjectNsi(nsi)
     nsi = patched

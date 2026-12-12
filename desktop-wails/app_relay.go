@@ -11,50 +11,57 @@ import (
 
 	"github.com/n0social/maka-streaming-software/desktop-wails/internal/diagnostics"
 	"github.com/n0social/maka-streaming-software/desktop-wails/internal/relay"
+	"github.com/n0social/maka-streaming-software/desktop-wails/internal/startuplog"
 	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
+	startuplog.Mark("startup.begin")
 	a.wireAutoUpdate()
 	go a.emitRelayLoop()
 	go a.autoStartRelay()
 	go a.autoCheckUpdatesOnStartup()
+	startuplog.Mark("startup.handlers_scheduled")
 }
 
 func (a *App) autoStartRelay() {
 	if a.ctx == nil {
 		return
 	}
-	// Let the webview subscribe to relay:update before we auto-start (matches Electron ordering).
-	time.Sleep(300 * time.Millisecond)
-	stopEmit := make(chan struct{})
 	go func() {
-		ticker := time.NewTicker(500 * time.Millisecond)
-		defer ticker.Stop()
-		for {
-			select {
-			case <-stopEmit:
-				return
-			case <-ticker.C:
-				a.emitRelaySnapshotOnce()
+		// Let the webview subscribe to relay:update before we auto-start (matches Electron ordering).
+		time.Sleep(relayAutoStartSubscribeDelay)
+		stopEmit := make(chan struct{})
+		go func() {
+			ticker := time.NewTicker(500 * time.Millisecond)
+			defer ticker.Stop()
+			for {
+				select {
+				case <-stopEmit:
+					return
+				case <-ticker.C:
+					a.emitRelaySnapshotOnce()
+				}
 			}
+		}()
+		startuplog.Mark("relay.autostart.begin")
+		snap := a.StartRelay()
+		startuplog.Mark("relay.autostart.done")
+		close(stopEmit)
+		a.emitRelaySnapshotOnce()
+		if snap.Lifecycle != "ready" && snap.Lifecycle != "live" {
+			msg := fmt.Sprint(snap.Error)
+			if msg == "" || msg == "<nil>" {
+				msg = fmt.Sprintf("relay lifecycle %q after auto-start", snap.Lifecycle)
+			}
+			detail := map[string]any{"lifecycle": snap.Lifecycle}
+			for k, v := range a.relay.LaunchContext() {
+				detail[k] = v
+			}
+			a.diag.Record(diagnostics.Level("error"), "relay.autostart", msg, "", detail)
 		}
 	}()
-	snap := a.StartRelay()
-	close(stopEmit)
-	a.emitRelaySnapshotOnce()
-	if snap.Lifecycle != "ready" && snap.Lifecycle != "live" {
-		msg := fmt.Sprint(snap.Error)
-		if msg == "" || msg == "<nil>" {
-			msg = fmt.Sprintf("relay lifecycle %q after auto-start", snap.Lifecycle)
-		}
-		detail := map[string]any{"lifecycle": snap.Lifecycle}
-		for k, v := range a.relay.LaunchContext() {
-			detail[k] = v
-		}
-		a.diag.Record(diagnostics.Level("error"), "relay.autostart", msg, "", detail)
-	}
 }
 
 func (a *App) shutdown(ctx context.Context) {

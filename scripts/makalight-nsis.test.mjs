@@ -1,5 +1,11 @@
 import { strict as assert } from 'node:assert'
-import { MARKER, BUNDLE_FILE_LINES, patchProjectNsi, assertBundleBlock } from './makalight-nsis-patch.mjs'
+import {
+  MARKER,
+  BUNDLE_FILE_LINES,
+  patchCompressor,
+  patchProjectNsi,
+  assertBundleBlock,
+} from './makalight-nsis-patch.mjs'
 
 const sample = `!define NAME "MakaLight"
 Section "install"
@@ -40,5 +46,11 @@ try {
 } catch (e) {
   assert.match(String(e.message), /incomplete/)
 }
+
+delete process.env.MAKA_NSIS_FAST_COMPRESS
+assert.equal(patchCompressor('Name "x"\n'), 'Name "x"\n')
+process.env.MAKA_NSIS_FAST_COMPRESS = '1'
+const zlibNsi = patchCompressor('Name "x"\n')
+assert.match(zlibNsi, /SetCompressor \/FINAL zlib/)
 
 console.log('makalight-nsis.test.mjs: ok')

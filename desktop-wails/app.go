@@ -12,6 +12,7 @@ import (
 	"github.com/n0social/maka-streaming-software/desktop-wails/internal/diagnostics"
 	"github.com/n0social/maka-streaming-software/desktop-wails/internal/relay"
 	"github.com/n0social/maka-streaming-software/desktop-wails/internal/settings"
+	"github.com/n0social/maka-streaming-software/desktop-wails/internal/startuplog"
 	"github.com/n0social/maka-streaming-software/desktop-wails/internal/updater"
 	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
@@ -44,14 +45,17 @@ type App struct {
 }
 
 func NewApp() (*App, error) {
+	startuplog.Mark("new_app.settings.begin")
 	store, err := settings.NewStore()
 	if err != nil {
 		return nil, err
 	}
+	startuplog.Mark("new_app.relay.begin")
 	rm, err := relay.NewManager()
 	if err != nil {
 		return nil, err
 	}
+	startuplog.Mark("new_app.relay.done")
 	app := &App{
 		relay:    rm,
 		settings: store,
