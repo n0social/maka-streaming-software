@@ -3324,6 +3324,8 @@ body.onboarding-active {
   position: fixed;
   inset: 0;
   z-index: 10000;
+  /* Let spotlight targets (scenes, Go Live, sources) receive clicks during the tour. */
+  pointer-events: none;
 }
 
 .onboarding.hidden {
