@@ -69,6 +69,7 @@
     "test:makalight-dist": "node scripts/verify-makalight-dist.test.mjs",
     "test:makalight-nsis": "node scripts/makalight-nsis.test.mjs",
     "test:makalight-window-audio": "node scripts/makalight-stage-window-audio.test.mjs",
+    "test:makalight-functionality-port": "node scripts/makalight-functionality-port.test.mjs",
     "test:window-audio": "cd desktop-wails && go test ./internal/audio/... -count=1 -v",
     "makalight:preview": "node scripts/makalight-preview-server.mjs",
     "makalight:debug": "node scripts/makalight-debug.mjs",

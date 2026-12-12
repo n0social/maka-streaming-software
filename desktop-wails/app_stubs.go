@@ -29,9 +29,14 @@ func (a *App) GetVcamCapability() map[string]any {
 		"devicePath":          nil,
 	}
 }
-func (a *App) OpenVcamOutput()                              {}
-func (a *App) CloseVcamOutput()                             {}
-func (a *App) PushVcamFrame(dataUrl string)               {}
+func (a *App) OpenVcamOutput() map[string]any {
+	// Preview-only on MakaLight — renderer compositor + optional window; no device driver.
+	return map[string]any{"devicePath": nil}
+}
+
+func (a *App) CloseVcamOutput() {}
+
+func (a *App) PushVcamFrame(_ string) {}
 // Addon/marketplace: Electron runs addon-host; stubs keep v2.8.3 “no marketplace UI” UX on MakaLight.
 // Mapping and port triggers: docs/p2-addon-handoff.md
 func (a *App) ListAddonPanels() []any                       { return []any{} }
@@ -42,8 +47,6 @@ func (a *App) UninstallAddon(addonId string) error          { return nil }
 func (a *App) SetAddonEnabled(addonId string, enabled bool) error { return nil }
 func (a *App) ReloadAddons() []any                          { return []any{} }
 func (a *App) GetAddonPreloadPath() string                  { return "" }
-func (a *App) GetAddonSettings(addonId string) map[string]any { return map[string]any{} }
-func (a *App) SetAddonSettings(addonId string, partial map[string]any) map[string]any { return partial }
 func (a *App) DispatchAddonLiveEvent(event map[string]any, ctx map[string]any) []any { return []any{} }
 func (a *App) RunAddonAction(addonId, actionId string, ctx map[string]any) map[string]any {
 	return map[string]any{"ok": false}

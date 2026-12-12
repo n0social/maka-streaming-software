@@ -37,10 +37,21 @@ const appVersion = (() => {
   }
 })()
 
-const PREVIEW_MOCK_SCRIPT = '/preview-bridge-mock.js'
-
 const MOCK_BRIDGE = `
-window.go = { main: { App: {
+(function () {
+  const previewSettings = {
+    bitrateProfile: '720p30', adaptiveEncode: true, startupMode: 'studio',
+    onboardingComplete: ${previewOnboardingComplete}, setupWizardComplete: false,
+    gpuPreference: 'default', videoEncoderPreference: 'auto',
+    audioMicBitrateKbps: 128, audioDesktopBitrateKbps: 160,
+    minimizeToTrayWhileLive: false, labMode: false, autoCheckUpdatesOnStartup: true,
+    recordingSaveFolder: '',
+    streamTitle: '', streamCategory: '', streamDescription: '', streamChannel: '',
+    streamTwitchChatLink: '', streamYoutubeChatLink: '', streamIncludeChat: false,
+    lastStreamPlatform: 'none',
+    streamDestinations: { twitch: { enabled: false, key: '' }, youtube: { enabled: false, key: '' }, custom: { enabled: false, url: '', key: '' } },
+  };
+  window.go = { main: { App: {
   GetVersionInfo: () => ({
     appVersion: ${JSON.stringify(appVersion)},
     productName: ${JSON.stringify(MAKALIGHT_PRODUCT_NAME)},
@@ -48,16 +59,12 @@ window.go = { main: { App: {
     platform: 'linux',
   }),
   GetRelay: () => ({ lifecycle: 'stopped', health: null, status: null, error: null, pid: null }),
-  GetSettings: () => ({
-    bitrateProfile: '720p30', adaptiveEncode: true, startupMode: 'studio',
-    onboardingComplete: ${previewOnboardingComplete}, setupWizardComplete: false,
-    gpuPreference: 'default', videoEncoderPreference: 'auto',
-    audioMicBitrateKbps: 128, audioDesktopBitrateKbps: 160,
-    minimizeToTrayWhileLive: false, labMode: false, autoCheckUpdatesOnStartup: true,
-    recordingSaveFolder: '',
-    streamDestinations: { twitch: { enabled: false, key: '' }, youtube: { enabled: false, key: '' }, custom: { enabled: false, url: '', key: '' } },
-  }),
-  SetSettings: (patch) => ({ ...window.go.main.App.GetSettings(), ...(patch || {}) }),
+  GetSettings: () => ({ ...previewSettings }),
+  SetSettings: (patch) => {
+    Object.assign(previewSettings, patch || {});
+    return { ...previewSettings };
+  },
+  PublishPlatformMetadata: () => ({ version: '0.1.1', twitch: { ok: false, message: 'preview mock' }, youtube: { ok: false, message: 'preview mock' } }),
   ListGpuOptions: () => ([
     { id: 'default', label: 'System default' },
     { id: 'integrated', label: 'Integrated graphics (when available)' },
@@ -98,7 +105,8 @@ window.go = { main: { App: {
   BrowserTabs: () => [],
   BrowserState: () => ({ url: '', title: '', canGoBack: false, canGoForward: false }),
 }}};
-window.runtime = { EventsOn: () => () => {} };
+  window.runtime = { EventsOn: () => () => {} };
+})();
 `
 
 const mime = {

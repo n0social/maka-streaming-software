@@ -7071,6 +7071,7 @@ function isMakaLightShell() {
 function enterStudioFromIntro() {
   appIntro.hidden = true;
   delete document.body.dataset.intro;
+  if (isMakaLightShell()) return;
   void window.maka.getSettings().then((s) => {
     if (s.onboardingComplete) return;
     window.setTimeout(() => onboardingTour.start(), 200);
@@ -7490,44 +7491,48 @@ studioScenesList.addEventListener(
   },
   true
 );
-sceneImageMenuPick.addEventListener("click", () => {
-  sceneImageMenuDialog.close();
-  const target = sceneImageMenuTargetId;
-  if (!target) return;
-  void chooseSceneImage(target);
+if (sceneImageMenuPick && sceneImageMenuDialog) {
+  sceneImageMenuPick.addEventListener("click", () => {
+    sceneImageMenuDialog.close();
+    const target = sceneImageMenuTargetId;
+    if (!target) return;
+    void chooseSceneImage(target);
+  });
+}
+if (sceneImageMenuClear && sceneImageMenuDialog) {
+  sceneImageMenuClear.addEventListener("click", () => {
+    sceneImageMenuDialog.close();
+    const target = sceneImageMenuTargetId;
+    if (!target) return;
+    void persistSceneImage(target, null);
+  });
+}
+sceneImageMenuCancel?.addEventListener("click", () => {
+  sceneImageMenuDialog?.close();
 });
-sceneImageMenuClear.addEventListener("click", () => {
-  sceneImageMenuDialog.close();
-  const target = sceneImageMenuTargetId;
-  if (!target) return;
-  void persistSceneImage(target, null);
-});
-sceneImageMenuCancel.addEventListener("click", () => {
-  sceneImageMenuDialog.close();
-});
-sceneImageMenuDialog.addEventListener("click", (event) => {
+sceneImageMenuDialog?.addEventListener("click", (event) => {
   const button = event.target.closest("[data-intermission-min]");
   if (!button) return;
   const minutes = Number(button.dataset.intermissionMin);
   sceneImageMenuDialog.close();
   startIntermissionTimer(minutes);
 });
-sceneMenuTimerStop.addEventListener("click", () => {
-  sceneImageMenuDialog.close();
+sceneMenuTimerStop?.addEventListener("click", () => {
+  sceneImageMenuDialog?.close();
   stopIntermissionTimer();
   void selectScene("intermission");
 });
-sceneImageMenuDelete.addEventListener("click", () => {
-  sceneImageMenuDialog.close();
+sceneImageMenuDelete?.addEventListener("click", () => {
+  sceneImageMenuDialog?.close();
   const target = sceneImageMenuTargetId;
   if (!target) return;
   void deleteCustomScene(target);
 });
-btnSceneImagePick.addEventListener("click", () => {
+btnSceneImagePick?.addEventListener("click", () => {
   if (!sceneSupportsImageUpload(activeSceneTemplateId)) return;
   void chooseSceneImage(activeSceneTemplateId);
 });
-btnSceneImageClear.addEventListener("click", () => {
+btnSceneImageClear?.addEventListener("click", () => {
   if (!sceneSupportsImageUpload(activeSceneTemplateId)) return;
   void persistSceneImage(activeSceneTemplateId, null);
 });
@@ -7954,14 +7959,27 @@ function formatStreamDuration(ms) {
   }
   return `${m}:${String(s).padStart(2, "0")}`;
 }
+function readStreamMetaFromSidebarInputs() {
+  relayStudioSettings = {
+    ...relayStudioSettings,
+    streamTitle: sanitizeStreamTitle(streamTitleText.value),
+    streamCategory: sanitizeStreamCategory(streamCategoryText.value)
+  };
+}
 function syncStreamInfoFields() {
   const titleField = readmeHeroStreamTitle(relayStudioSettings.streamTitle);
   const categoryField = readmeHeroStreamCategory(relayStudioSettings.streamCategory);
-  streamTitleText.textContent = titleField.text;
+  if (document.activeElement !== streamTitleText) {
+    streamTitleText.value = relayStudioSettings.streamTitle;
+  }
+  if (document.activeElement !== streamCategoryText) {
+    streamCategoryText.value = relayStudioSettings.streamCategory;
+  }
+  streamTitleText.placeholder = README_HERO_STREAM_INFO.title;
+  streamCategoryText.placeholder = README_HERO_STREAM_INFO.category;
   streamTitleText.dataset.placeholder = titleField.placeholder ? "1" : "0";
-  streamCategoryText.textContent = categoryField.text;
   streamCategoryText.dataset.placeholder = categoryField.placeholder ? "1" : "0";
-  const game = categoryField.text;
+  const game = categoryField.placeholder ? README_HERO_STREAM_INFO.category : categoryField.text;
   const image = gameArtByName.get(game.toLowerCase()) ?? (categoryField.placeholder ? README_HERO_STREAM_INFO.thumbImage : "");
   if (image) {
     if (streamThumbImg.getAttribute("src") !== image) streamThumbImg.src = image;
@@ -7974,6 +7992,55 @@ function syncStreamInfoFields() {
     streamThumbImg.alt = "";
     streamThumb.dataset.placeholder = "0";
   }
+}
+let streamInfoPersistTimer = null;
+function scheduleStreamInfoPersist() {
+  readStreamMetaFromSidebarInputs();
+  syncStreamInfoFields();
+  if (streamInfoPersistTimer) clearTimeout(streamInfoPersistTimer);
+  streamInfoPersistTimer = setTimeout(() => {
+    streamInfoPersistTimer = null;
+    void commitStreamInfoEdits();
+  }, 350);
+}
+async function commitStreamInfoEdits() {
+  readStreamMetaFromSidebarInputs();
+  syncStreamInfoFields();
+  await window.maka.setSettings({
+    streamTitle: relayStudioSettings.streamTitle,
+    streamCategory: relayStudioSettings.streamCategory,
+    streamDescription: relayStudioSettings.streamDescription,
+    streamChannel,
+    streamTwitchChatLink,
+    streamYoutubeChatLink,
+    streamIncludeChat
+  });
+  await repostRelayConfigIfLive();
+  if (sessionLiveIntent || isSessionLive()) {
+    try {
+      await window.maka.publishPlatformMetadata();
+    } catch {
+    }
+  }
+}
+function bindStreamInfoEditors() {
+  const onEdit = () => scheduleStreamInfoPersist();
+  streamTitleText.addEventListener("input", onEdit);
+  streamCategoryText.addEventListener("input", onEdit);
+  streamTitleText.addEventListener("change", () => {
+    if (streamInfoPersistTimer) {
+      clearTimeout(streamInfoPersistTimer);
+      streamInfoPersistTimer = null;
+    }
+    void commitStreamInfoEdits();
+  });
+  streamCategoryText.addEventListener("change", () => {
+    if (streamInfoPersistTimer) {
+      clearTimeout(streamInfoPersistTimer);
+      streamInfoPersistTimer = null;
+    }
+    void commitStreamInfoEdits();
+  });
 }
 async function loadGameArt() {
   try {
@@ -8000,6 +8067,7 @@ function applyRelayStudioSettingsFromAppSettings(s) {
   syncPlatformAlerts();
 }
 async function persistStreamMetaFromInputs() {
+  readStreamMetaFromSidebarInputs();
   await window.maka.setSettings({
     streamTitle: relayStudioSettings.streamTitle,
     streamCategory: relayStudioSettings.streamCategory,
@@ -8254,6 +8322,7 @@ setInterval(() => {
   updateProgramStats(lastRelaySnapshot);
 }, 500);
 void loadGameArt();
+bindStreamInfoEditors();
 highlightSceneSelection(activeSceneTemplateId);
 syncChatSourceRow();
 syncSceneProgramPresentation();
