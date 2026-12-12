@@ -1,31 +1,42 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="920" height="296" viewBox="0 0 920 296">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="360" viewBox="0 0 960 360">
   <rect width="100%" height="100%" fill="#fafafa"/>
-  <text x="220" y="40" font-size="16" font-weight="600" fill="#111">RAM &amp; CPU projections (conservative ranges)</text>
-  <text x="220" y="286" font-size="10" fill="#666">Bar = low–high; dot = mid. Sources: benchmark/projections.json — estimates until makabench CSV exists.</text>
+  <text x="240" y="40" font-size="16" font-weight="600" fill="#111">RAM &amp; CPU projections (three-way, conservative ranges)</text>
+  <text x="240" y="350" font-size="10" fill="#666">Bar = low–high; dot = mid. OBS runtime = third-party estimates — see makalight-resource-comparison.md.</text>
   
-    <rect x="220" y="16" width="12" height="12" fill="#4f6ef7"/><text x="238" y="26" font-size="11">Maka Studio (Electron)</text>
-    <rect x="420" y="16" width="12" height="12" fill="#2da87a"/><text x="438" y="26" font-size="11">MakaLight (Wails)</text>
-  
-  <text x="212" y="78" text-anchor="end" font-size="12" fill="#333">Idle RAM (process-tree private bytes) [est.]</text>
-<line x1="509.7142857142857" y1="70" x2="716.6530612244899" y2="70" stroke="#4f6ef7" stroke-width="6" stroke-linecap="round"/>
-<circle cx="606.2857142857142" cy="70" r="4" fill="#4f6ef7"/>
-<line x1="399.34693877551024" y1="88" x2="530.4081632653061" y2="88" stroke="#2da87a" stroke-width="6" stroke-linecap="round"/>
-<circle cx="454.53061224489795" cy="88" r="4" fill="#2da87a"/>
-<text x="212" y="130" text-anchor="end" font-size="12" fill="#333">Active stream RAM [est.]</text>
-<line x1="620.0816326530612" y1="122" x2="896" y2="122" stroke="#4f6ef7" stroke-width="6" stroke-linecap="round"/>
-<circle cx="744.2448979591836" cy="122" r="4" fill="#4f6ef7"/>
-<line x1="509.7142857142857" y1="140" x2="702.8571428571429" y2="140" stroke="#2da87a" stroke-width="6" stroke-linecap="round"/>
-<circle cx="592.4897959183672" cy="140" r="4" fill="#2da87a"/>
-<text x="212" y="182" text-anchor="end" font-size="12" fill="#333">Idle CPU (avg, 8-logical-core machine) [est.]</text>
-<line x1="221.72448979591837" y1="174" x2="224.82857142857142" y2="174" stroke="#4f6ef7" stroke-width="6" stroke-linecap="round"/>
-<circle cx="223.10408163265305" cy="174" r="4" fill="#4f6ef7"/>
-<line x1="221.034693877551" y1="192" x2="223.79387755102042" y2="192" stroke="#2da87a" stroke-width="6" stroke-linecap="round"/>
-<circle cx="222.06938775510204" cy="192" r="4" fill="#2da87a"/>
-<text x="212" y="234" text-anchor="end" font-size="12" fill="#333">Streaming CPU (avg) [est.]</text>
-<line x1="229.65714285714284" y1="226" x2="242.0734693877551" y2="226" stroke="#4f6ef7" stroke-width="6" stroke-linecap="round"/>
-<circle cx="235.17551020408163" cy="226" r="4" fill="#4f6ef7"/>
-<line x1="228.27755102040817" y1="244" x2="239.31428571428572" y2="244" stroke="#2da87a" stroke-width="6" stroke-linecap="round"/>
-<circle cx="233.1061224489796" cy="244" r="4" fill="#2da87a"/>
+    <rect x="240" y="16" width="12" height="12" fill="#4f6ef7"/>
+    <text x="258" y="26" font-size="11">Maka Studio (Electron)</text>
+    <rect x="435" y="16" width="12" height="12" fill="#2da87a"/>
+    <text x="453" y="26" font-size="11">MakaLight (Wails)</text>
+    <rect x="595" y="16" width="12" height="12" fill="#e85d04"/>
+    <text x="613" y="26" font-size="11">OBS Studio</text>
+  <text x="232" y="84" text-anchor="end" font-size="12" fill="#333">Idle RAM (process-tree private bytes) [est.]</text>
+<line x1="538.2857142857142" y1="70" x2="751.3469387755102" y2="70" stroke="#4f6ef7" stroke-width="5" stroke-linecap="round"/>
+<circle cx="637.7142857142857" cy="70" r="3.5" fill="#4f6ef7"/>
+<line x1="424.6530612244898" y1="84" x2="559.5918367346939" y2="84" stroke="#2da87a" stroke-width="5" stroke-linecap="round"/>
+<circle cx="481.46938775510205" cy="84" r="3.5" fill="#2da87a"/>
+<line x1="382.0408163265306" y1="98" x2="559.5918367346939" y2="98" stroke="#e85d04" stroke-width="5" stroke-linecap="round"/>
+<circle cx="453.0612244897959" cy="98" r="3.5" fill="#e85d04"/>
+<text x="232" y="152" text-anchor="end" font-size="12" fill="#333">Active stream RAM [est.]</text>
+<line x1="651.9183673469388" y1="138" x2="936" y2="138" stroke="#4f6ef7" stroke-width="5" stroke-linecap="round"/>
+<circle cx="779.7551020408163" cy="138" r="3.5" fill="#4f6ef7"/>
+<line x1="538.2857142857142" y1="152" x2="737.1428571428571" y2="152" stroke="#2da87a" stroke-width="5" stroke-linecap="round"/>
+<circle cx="623.5102040816325" cy="152" r="3.5" fill="#2da87a"/>
+<line x1="524.0816326530612" y1="166" x2="751.3469387755102" y2="166" stroke="#e85d04" stroke-width="5" stroke-linecap="round"/>
+<circle cx="609.3061224489796" cy="166" r="3.5" fill="#e85d04"/>
+<text x="232" y="220" text-anchor="end" font-size="12" fill="#333">Idle CPU (avg, 8-logical-core machine) [est.]</text>
+<line x1="241.77551020408163" y1="206" x2="244.97142857142856" y2="206" stroke="#4f6ef7" stroke-width="5" stroke-linecap="round"/>
+<circle cx="243.19591836734693" cy="206" r="3.5" fill="#4f6ef7"/>
+<line x1="241.065306122449" y1="220" x2="243.9061224489796" y2="220" stroke="#2da87a" stroke-width="5" stroke-linecap="round"/>
+<circle cx="242.13061224489795" cy="220" r="3.5" fill="#2da87a"/>
+<line x1="240.5681632653061" y1="234" x2="242.13061224489795" y2="234" stroke="#e85d04" stroke-width="5" stroke-linecap="round"/>
+<circle cx="241.065306122449" cy="234" r="3.5" fill="#e85d04"/>
+<text x="232" y="288" text-anchor="end" font-size="12" fill="#333">Streaming CPU (avg) [est.]</text>
+<line x1="249.94285714285715" y1="274" x2="262.7265306122449" y2="274" stroke="#4f6ef7" stroke-width="5" stroke-linecap="round"/>
+<circle cx="255.62448979591838" cy="274" r="3.5" fill="#4f6ef7"/>
+<line x1="248.52244897959184" y1="288" x2="259.8857142857143" y2="288" stroke="#2da87a" stroke-width="5" stroke-linecap="round"/>
+<circle cx="253.4938775510204" cy="288" r="3.5" fill="#2da87a"/>
+<line x1="244.26122448979592" y1="302" x2="251.36326530612246" y2="302" stroke="#e85d04" stroke-width="5" stroke-linecap="round"/>
+<circle cx="247.10204081632654" cy="302" r="3.5" fill="#e85d04"/>
 
 </svg>
