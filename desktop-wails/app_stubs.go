@@ -32,6 +32,8 @@ func (a *App) GetVcamCapability() map[string]any {
 func (a *App) OpenVcamOutput()                              {}
 func (a *App) CloseVcamOutput()                             {}
 func (a *App) PushVcamFrame(dataUrl string)               {}
+// Addon/marketplace: Electron runs addon-host; stubs keep v2.8.3 “no marketplace UI” UX on MakaLight.
+// Mapping and port triggers: docs/p2-addon-handoff.md
 func (a *App) ListAddonPanels() []any                       { return []any{} }
 func (a *App) ListMarketplace() []any                       { return []any{} }
 func (a *App) RefreshMarketplace()                        {}
