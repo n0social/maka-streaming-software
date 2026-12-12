@@ -16,8 +16,8 @@
       rel="stylesheet"
     />
     <script src="./maka-bridge.js"></script>
-    <script type="module" crossorigin src="./assets/app-CwD1c9ZZ.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/app-BmoZAvr8.css">
+    <script type="module" crossorigin src="./assets/app-BPYlgt_C.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/app-3qjUzCmm.css">
   </head>
   <body data-mode="studio">
     <div id="update-banner" class="update-banner hidden" hidden role="status" aria-live="polite">
@@ -45,36 +45,35 @@
         </main>
         <footer class="app-intro-footer">MAKA · MIT</footer>
       </div>
-      <header class="topbar">
-        <div class="brand drag" data-tour="modes">
-          <span class="mark" aria-hidden="true">M</span>
-          <div class="brand-lockup">
-            <strong class="wordmark">Maka Studio</strong>
-          </div>
-          <span class="version" id="app-version-label">2.8.3</span>
-        </div>
-        <p class="topbar-center-title drag" id="topbar-center-title">Maka Studio</p>
-        <div class="topbar-spacer"></div>
-        <div class="relay-chip" id="relay-chip" data-state="stopped" data-tour="relay">
-          <span class="dot"></span>
-          <span id="relay-label">Relay offline</span>
-        </div>
-        <button
-          type="button"
-          class="ghost topbar-icon-btn"
-          id="btn-help"
-          title="Help — makalive.stream"
-          aria-label="Help"
-        >
-          ?
-        </button>
-        <button type="button" class="ghost" id="btn-settings" title="Settings" aria-pressed="false">Settings</button>
-        <div class="win-controls no-drag">
-          <button type="button" id="btn-win-min" aria-label="Minimize">─</button>
-          <button type="button" id="btn-win-max" aria-label="Maximize">□</button>
-          <button type="button" id="btn-win-close" aria-label="Close">×</button>
-        </div>
-      </header>
+<header class="topbar">
+  <div class="brand drag" data-tour="modes">
+    <span class="mark" aria-hidden="true">M</span>
+    <div class="brand-lockup">
+      <strong class="wordmark">Maka Studio</strong>
+    </div>
+    <span class="version version--brand" id="app-version-label">2.8.3</span>
+  </div>
+  <div class="relay-chip topbar-relay" id="relay-chip" data-state="stopped" data-tour="relay">
+    <span class="dot"></span>
+    <span id="relay-label">Relay offline</span>
+  </div>
+  <p class="topbar-center-title drag" id="topbar-center-title">Maka Studio</p>
+  <div class="topbar-spacer"></div>
+  <div class="topbar-trailing no-drag">
+    <span class="version version--trailing" id="app-version-trailing" hidden aria-hidden="true">2.8.3</span>
+    <button type="button" class="ghost topbar-icon-btn" id="btn-help" title="Help — makalive.stream" aria-label="Help">?</button>
+    <button type="button" class="ghost topbar-icon-btn" id="btn-settings" title="Settings" aria-label="Settings" aria-pressed="false">
+      <svg class="topbar-icon-svg" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+        <path fill="currentColor" d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96a7.04 7.04 0 0 0-1.63-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.44.17-.48.41l-.36 2.54c-.59.22-1.13.53-1.63.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87a.49.49 0 0 0 .12.61l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.41 1.04.72 1.63.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.48-.41l.36-2.54c.59-.22 1.13-.52 1.63-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58ZM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2Z"/>
+      </svg>
+    </button>
+    <div class="win-controls">
+      <button type="button" id="btn-win-min" aria-label="Minimize">─</button>
+      <button type="button" id="btn-win-max" aria-label="Maximize">□</button>
+      <button type="button" id="btn-win-close" aria-label="Close">×</button>
+    </div>
+  </div>
+</header>
 
       <aside class="sidebar left studio-sidebar" aria-label="Studio inputs" data-tour="sources">
         <div class="studio-block">
