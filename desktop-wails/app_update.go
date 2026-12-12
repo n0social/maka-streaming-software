@@ -6,6 +6,7 @@ import (
 
 	"github.com/n0social/maka-streaming-software/desktop-wails/internal/appmeta"
 	"github.com/n0social/maka-streaming-software/desktop-wails/internal/diagnostics"
+	"github.com/n0social/maka-streaming-software/desktop-wails/internal/startuplog"
 	"github.com/n0social/maka-streaming-software/desktop-wails/internal/updater"
 	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
@@ -91,7 +92,8 @@ func (a *App) InstallUpdate() {
 }
 
 func (a *App) autoCheckUpdatesOnStartup() {
-	time.Sleep(12 * time.Second)
+	time.Sleep(updateCheckStartupDelay)
+	startuplog.Mark("update.autocheck.begin")
 	if a.ctx == nil || a.updates == nil {
 		return
 	}
