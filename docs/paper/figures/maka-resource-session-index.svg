@@ -1,11 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="480" height="220">
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="240">
   <rect width="100%" height="100%" fill="#fafafa"/>
   <text x="20" y="28" font-size="14" font-weight="600">Streaming session cost index (relative)</text>
-  <text x="20" y="48" font-size="10" fill="#555">Relative resource index while streaming (1080p60). Maka Electron = 100. Weighted: 45% RAM median, 45% CPU median, 10% installer MB.</text>
-  <rect x="80" y="80" width="120" height="100" fill="#4f6ef7"/>
-  <text x="140" y="72" text-anchor="middle" font-size="11">Electron = 100</text>
-  <rect x="260" y="104" width="120" height="76" fill="#2da87a"/>
-  <text x="320" y="72" text-anchor="middle" font-size="11">MakaLight ~76</text>
-  <text x="20" y="208" font-size="9" fill="#666">Flat across 1h / 4h / 8h — RAM+CPU weighted; not dollar cost.</text>
+  <text x="20" y="48" font-size="10" fill="#555">Relative resource index while streaming (1080p60 / 6000 kbps HW encoder). Maka Electron = 100. Weighted: 45% streaming RAM median, 45% streaming CPU median, 10% installer MB.</text>
+  <rect x="60" y="90" width="120" height="110" fill="#4f6ef7" rx="4"/>
+  <text x="120" y="218" text-anchor="middle" font-size="11">Electron</text>
+  <text x="120" y="84" text-anchor="middle" font-size="11" font-weight="600">100</text>
+<rect x="220" y="116.4" width="120" height="83.6" fill="#2da87a" rx="4"/>
+  <text x="280" y="218" text-anchor="middle" font-size="11">MakaLight</text>
+  <text x="280" y="110.4" text-anchor="middle" font-size="11" font-weight="600">76</text>
+<rect x="380" y="123" width="120" height="77" fill="#e85d04" rx="4"/>
+  <text x="440" y="218" text-anchor="middle" font-size="11">OBS</text>
+  <text x="440" y="117" text-anchor="middle" font-size="11" font-weight="600">70</text>
+  <text x="20" y="228" font-size="9" fill="#666">Flat across 1h / 4h / 8h — mid estimates; Electron baseline = 100.</text>
 </svg>

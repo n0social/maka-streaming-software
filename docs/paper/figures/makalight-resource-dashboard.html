@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <title>Maka vs OBS resource projections</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 960px; margin: 2rem auto; padding: 0 1rem; background: #f8f9fa; }
+    h1 { font-size: 1.35rem; }
+    figure { margin: 1.5rem 0; background: #fff; border-radius: 8px; padding: 1rem; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+    img { max-width: 100%; height: auto; }
+    figcaption { font-size: 0.85rem; color: #555; margin-top: 0.5rem; }
+    p.note { font-size: 0.9rem; color: #444; }
+  </style>
+</head>
+<body>
+  <h1>Resource projections: Maka Studio · MakaLight · OBS</h1>
+  <p class="note">OBS runtime numbers are <strong>third-party estimates</strong>. Regenerate: <code>npm run plot:projections</code>. Source: <code>benchmark/projections.json</code>.</p>
+  <figure><img src="maka-resource-ram-cpu.png" alt="RAM and CPU ranges"/><figcaption>RAM &amp; CPU (low–mid–high)</figcaption></figure>
+  <figure><img src="maka-resource-footprint.png" alt="Footprint"/><figcaption>Installer, disk, startup, processes, VRAM</figcaption></figure>
+  <figure><img src="maka-resource-session-index.png" alt="Session index"/><figcaption>Streaming session cost index (Electron = 100)</figcaption></figure>
+</body>
+</html>

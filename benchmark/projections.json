@@ -1,8 +1,8 @@
 {
   "meta": {
-    "title": "Maka Studio vs MakaLight resource projections",
-    "updated": "2026-11-21",
-    "disclaimer": "All runtime metrics are conservative engineering estimates unless marked measured. Replace with makabench CSV medians when benchmark/record.mjs Windows sampling ships.",
+    "title": "Maka Studio vs MakaLight vs OBS resource projections",
+    "updated": "2026-12-12",
+    "disclaimer": "Maka runtime metrics are conservative engineering estimates unless marked measured. OBS runtime figures are third-party estimates anchored to cited community benchmarks; replace all with makabench CSV medians when Windows sampling ships.",
     "stacks": {
       "electron": {
         "label": "Maka Studio (Electron v2.8.3)",
@@ -11,16 +11,27 @@
       "makalight": {
         "label": "Maka Studio Light (MakaLight v0.1.4 / Wails)",
         "processRoots": ["MakaLight.exe (Go)", "msedgewebview2.exe (shared WebView2)", "node relay when live"]
+      },
+      "obs": {
+        "label": "OBS Studio (v33.0.3, native)",
+        "processRoots": ["obs64.exe (single native process; optional plugin DLLs in-process)"]
       }
+    },
+    "comparisonAssumptions": {
+      "resolution": "1920×1080 @ 60 fps",
+      "videoBitrateKbps": 6000,
+      "encoder": "Hardware (NVENC / vendor equivalent) unless noted",
+      "obsScene": "Preview visible; streaming = sustained RTMP (no separate Node relay)",
+      "makaScene": "Same studio HTML path; WHIP → relay → RTMP when live"
     },
     "references": [
       {
         "id": 1,
-        "cite": "docs/resource-utilization-analysis.md — measurement plan, no idle numbers collected yet"
+        "cite": "docs/resource-utilization-analysis.md — three-stack measurement plan"
       },
       {
         "id": 2,
-        "cite": "benchmark/README.md — process trees and CSV schema (stub recorder)"
+        "cite": "benchmark/README.md — process trees and CSV schema"
       },
       {
         "id": 3,
@@ -32,11 +43,39 @@
       },
       {
         "id": 5,
-        "cite": "Electron process model: bundled Chromium adds multi-process overhead vs single WebView2 host (docs/wails-migration-plan.md)"
+        "cite": "Electron vs WebView2 process model (docs/wails-migration-plan.md)"
       },
       {
         "id": 6,
-        "cite": "Wails vendor idle RAM claims (~30–50 MB) explicitly disclaimed in resource-utilization-analysis.md"
+        "cite": "Wails vendor idle RAM claims disclaimed in resource-utilization-analysis.md"
+      },
+      {
+        "id": 7,
+        "cite": "OBS Studio 33.0.3 Windows x64 installer — GitHub release asset 184.8 MB (measured)"
+      },
+      {
+        "id": 8,
+        "cite": "OBS idle RAM third-party: ~203–297 MB empty scene (Task Manager), 2024 — thats-it.co.jp OBS school article"
+      },
+      {
+        "id": 9,
+        "cite": "OBS idle RAM third-party: ~214–220 MB blank preview enabled — OBS Forums qhobbes, 2023"
+      },
+      {
+        "id": 10,
+        "cite": "OBS streaming RAM third-party: ~510 MB @ 1080p60 NVENC 6 Mbps — screensnap.pro OBS vs Streamlabs table (Ryzen 7 5800X / RTX 3070)"
+      },
+      {
+        "id": 11,
+        "cite": "OBS streaming CPU third-party: ~9% avg NVENC 1080p60 6000 CBR — laptopjudge.com controlled test"
+      },
+      {
+        "id": 12,
+        "cite": "OBS NVENC incremental CPU third-party: +4–21% vs game-only — PC Watch kikidokoro (1080p60 CBR 9 Mbps, 2020)"
+      },
+      {
+        "id": 13,
+        "cite": "OBS architecture — native C/C++, no bundled Chromium (obsproject.com / obs-studio GitHub)"
       }
     ]
   },
@@ -47,15 +86,17 @@
       "unit": "MB",
       "kind": "measured",
       "electron": { "low": 100.1, "mid": 100.1, "high": 100.1, "note": "GitHub asset size" },
-      "makalight": { "low": 48.8, "mid": 48.8, "high": 48.8, "note": "NSIS installer" }
+      "makalight": { "low": 48.8, "mid": 48.8, "high": 48.8, "note": "NSIS installer" },
+      "obs": { "low": 184.8, "mid": 184.8, "high": 184.8, "note": "OBS-Studio-33.0.3-Windows-x64-Installer.exe [^7]" }
     },
     {
       "id": "installed_disk_mb",
       "name": "Installed on disk (estimate)",
       "unit": "MB",
       "kind": "estimate",
-      "electron": { "low": 320, "mid": 390, "high": 480, "note": "Chromium+Node+relay unpacked; varies with NSIS options" },
-      "makalight": { "low": 110, "mid": 145, "high": 190, "note": "Go binary, frontend dist, relay/, portable node/" }
+      "electron": { "low": 320, "mid": 390, "high": 480, "note": "Chromium+Node+relay unpacked" },
+      "makalight": { "low": 110, "mid": 145, "high": 190, "note": "Go binary, frontend dist, relay/" },
+      "obs": { "low": 300, "mid": 400, "high": 520, "note": "Third-party estimate: typical Win64 OBS tree; portable zip ~225 MB download [^7]" }
     },
     {
       "id": "idle_ram_mb",
@@ -64,7 +105,13 @@
       "kind": "estimate",
       "state": "idle",
       "electron": { "low": 420, "mid": 560, "high": 720, "note": "Preview open, not streaming" },
-      "makalight": { "low": 260, "mid": 340, "high": 450, "note": "WebView2 renderer + Go shell; relay not spawned" }
+      "makalight": { "low": 260, "mid": 340, "high": 450, "note": "WebView2 + Go shell" },
+      "obs": {
+        "low": 200,
+        "mid": 300,
+        "high": 450,
+        "note": "Third-party estimate: simple scene, preview on [^8][^9]; plugin-heavy configs often 1+ GB"
+      }
     },
     {
       "id": "streaming_ram_mb",
@@ -72,8 +119,14 @@
       "unit": "MB",
       "kind": "estimate",
       "state": "streaming",
-      "electron": { "low": 580, "mid": 760, "high": 980, "note": "+Node relay, WebRTC buffers in Chromium" },
-      "makalight": { "low": 420, "mid": 540, "high": 700, "note": "+Node relay; WHIP encode in WebView2" }
+      "electron": { "low": 580, "mid": 760, "high": 980, "note": "+Node relay, WebRTC buffers" },
+      "makalight": { "low": 420, "mid": 540, "high": 700, "note": "+Node relay; WHIP in WebView2" },
+      "obs": {
+        "low": 400,
+        "mid": 520,
+        "high": 720,
+        "note": "Third-party estimate: 1080p60 NVENC ~510 MB in controlled bench [^10]; x264/multi-source higher"
+      }
     },
     {
       "id": "idle_cpu_pct",
@@ -82,7 +135,8 @@
       "kind": "estimate",
       "state": "idle",
       "electron": { "low": 2.5, "mid": 4.5, "high": 7.0 },
-      "makalight": { "low": 1.5, "mid": 3.0, "high": 5.5 }
+      "makalight": { "low": 1.5, "mid": 3.0, "high": 5.5 },
+      "obs": { "low": 0.8, "mid": 1.5, "high": 3.0, "note": "Third-party estimate: blank/preview scenes [^8][^9]" }
     },
     {
       "id": "streaming_cpu_pct",
@@ -91,7 +145,13 @@
       "kind": "estimate",
       "state": "streaming",
       "electron": { "low": 14, "mid": 22, "high": 32, "note": "1080p60 HW encoder; relay FFmpeg" },
-      "makalight": { "low": 12, "mid": 19, "high": 28, "note": "Same encode path; fewer Chromium helpers" }
+      "makalight": { "low": 12, "mid": 19, "high": 28, "note": "Same encode path; fewer Chromium helpers" },
+      "obs": {
+        "low": 6,
+        "mid": 10,
+        "high": 16,
+        "note": "Third-party estimate: NVENC 1080p60 ~9% total CPU [^11]; capture/game load not in this row"
+      }
     },
     {
       "id": "cold_start_s",
@@ -99,7 +159,8 @@
       "unit": "s",
       "kind": "estimate",
       "electron": { "low": 5, "mid": 7.5, "high": 11 },
-      "makalight": { "low": 2.5, "mid": 4.0, "high": 6.5, "note": "WebView2 often already resident on Win11" }
+      "makalight": { "low": 2.5, "mid": 4.0, "high": 6.5, "note": "WebView2 often resident on Win11" },
+      "obs": { "low": 1.5, "mid": 2.5, "high": 4.0, "note": "Third-party estimate: ~2.1 s startup in OBS vs Electron bench [^10]" }
     },
     {
       "id": "child_process_count",
@@ -107,7 +168,8 @@
       "unit": "count",
       "kind": "estimate",
       "electron": { "low": 5, "mid": 8, "high": 12 },
-      "makalight": { "low": 1, "mid": 2, "high": 4, "note": "Excludes shared WebView2 broker already running" }
+      "makalight": { "low": 1, "mid": 2, "high": 4, "note": "Excludes shared WebView2 broker" },
+      "obs": { "low": 1, "mid": 1, "high": 2, "note": "Native monolith; plugins in-process [^13]" }
     },
     {
       "id": "gpu_vram_mb",
@@ -116,14 +178,16 @@
       "kind": "estimate",
       "state": "streaming",
       "electron": { "low": 160, "mid": 260, "high": 420 },
-      "makalight": { "low": 130, "mid": 210, "high": 360 }
+      "makalight": { "low": 130, "mid": 210, "high": 360 },
+      "obs": { "low": 100, "mid": 180, "high": 300, "note": "Third-party estimate: UI preview + NVENC surfaces" }
     }
   ],
   "sessionCostIndex": {
-    "description": "Relative resource index while streaming (1080p60). Maka Electron = 100. Weighted: 45% RAM median, 45% CPU median, 10% installer MB.",
+    "description": "Relative resource index while streaming (1080p60 / 6000 kbps HW encoder). Maka Electron = 100. Weighted: 45% streaming RAM median, 45% streaming CPU median, 10% installer MB.",
     "electronBaseline": 100,
     "sessionsHours": [1, 4, 8],
     "makalightIndex": { "low": 68, "mid": 76, "high": 84 },
-    "note": "RAM/CPU dominate long sessions; index flat across 1h/4h/8h unless thermal throttle (not modeled)."
+    "obsIndex": { "low": 58, "mid": 70, "high": 88 },
+    "note": "OBS index rises on large installer weight; Maka stacks pay relay + browser runtime RAM. Flat across session hours unless thermal throttle (not modeled)."
   }
 }
