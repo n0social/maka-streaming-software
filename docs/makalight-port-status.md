@@ -228,6 +228,26 @@ Electron exposes **~85** `ipcMain.handle` routes in `src/main/index.ts` (include
 
 **Explicitly deprioritized:** in-app browser / Search tab (`browser:*`) — deprecated on Electron baseline; keep stubs.
 
+### Visual parity vs MVP flagship (not Electron chrome)
+
+Sky target: match **[readme-hero.png](./readme-hero.png)** (cream/gold three-column **Maka Studio** mock), **not** full legacy Electron chrome or stale [`redesign-references/studio-current.png`](./redesign-references/studio-current.png) (marketplace + old top bar).
+
+| Item | Baseline hero | MakaLight + Electron (`src/renderer` today) | Status |
+| --- | --- | --- | --- |
+| Shared renderer / no Light-only theme fork | One `app.html` + `app.css` | `makalight:sync` copies `out/renderer` verbatim | **Working** (policy) |
+| Cream chrome, sidebars, mixer skeleton | Yes | Yes | **Working** |
+| Marketplace hidden | N/A on hero | HTML-commented | **Working** |
+| Top bar (centered title, help `?`, no relay chip) | Hero | Left lockup + relay chip + win controls | **Not ported** — [studio-redesign-handoff.md](./studio-redesign-handoff.md) |
+| Stats bar **Studio Mode** left | Hero | Missing `#program-output-mode`; extra platform chips | **Not ported** |
+| Stream info card (title, viewers, duration) | Hero | Mostly placeholders | **Partial** |
+| Program label / composed demo frame | Hero | Empty-state cream placeholder | **Partial** |
+| Gold tokens (`#c9a227` tone) | Hero | Mikado `#ffc40c` / `#c99800` | **Partial** |
+| Skip site intro → open in studio | Hero | `#app-intro` on every cold start | **Not ported** (product choice) |
+| Wails window title **Maka** vs **Maka Studio** | Hero | `main.go` title ≠ in-app wordmark | **Partial** |
+| Release embed full studio HTML | Required | `verify:makalight-dist` on CI (**#95**) | **Working** in pipeline |
+
+**P1 visual sprint:** implement handoff sections in `src/renderer` (shared); **P2** Wails shell title/icon; regenerate `studio-current.png` after UI lands. Site landing MVP ([`site/index.html`](../site/index.html)) is **marketing home**, not in-app chrome.
+
 ---
 
 ## Verification run (this audit)
