@@ -81,7 +81,7 @@ window.go = { main: { App: {
   GetStudioPortFlags: () => ({
     virtualCamera: false,
     phonePair: false,
-    autoUpdate: false,
+    autoUpdate: true,
     minimizeToTrayWhileLive: false,
   }),
   GetPhonePair: () => ({ status: 'waiting', pairUrl: null, lanAddress: null, port: 38474 }),

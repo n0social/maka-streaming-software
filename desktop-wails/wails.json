@@ -12,7 +12,7 @@
   "info": {
     "companyName": "MAKA",
     "productName": "Maka Studio Light",
-    "productVersion": "0.1.5",
+    "productVersion": "0.1.6",
     "copyright": "MIT",
     "comments": "Lightweight streaming studio (WebView2 + Go)"
   },

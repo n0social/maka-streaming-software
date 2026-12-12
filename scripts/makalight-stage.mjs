@@ -31,8 +31,11 @@ cpSync(relaySrc, relayDest, {
   dereference: true,
   filter: (src) => {
     if (/[\\/]node_modules[\\/]\.cache([\\/]|$)/.test(src)) return false
-    // Windows npm can junction the monorepo root here — breaks NSIS File /r.
+    if (/[\\/]node_modules[\\/]@types([\\/]|$)/.test(src)) return false
+    // Windows npm can junction the monorepo root here — NSIS File /r then packs the whole repo.
     if (/[\\/]node_modules[\\/]maka([\\/]|$)/.test(src)) return false
+    if (/[\\/]relay[\\/]benchmark([\\/]|$)/.test(src)) return false
+    if (/[\\/]\.git([\\/]|$)/.test(src)) return false
     return true
   },
 })

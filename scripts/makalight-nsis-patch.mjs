@@ -4,7 +4,7 @@
 export const MARKER = '; MAKALIGHT_RELAY_BUNDLE'
 
 export const BUNDLE_FILE_LINES = [
-  'File /r "..\\..\\bin\\relay"',
+  'File /r /x "benchmark" /x ".git" /x ".github" "..\\..\\bin\\relay"',
   'File /r "..\\..\\bin\\node"',
   'File /r "..\\..\\bin\\window-audio"',
   'File "..\\..\\bin\\makalight-bundle.json"',
@@ -23,6 +23,10 @@ export function assertBundleBlock(nsi) {
   for (const line of BUNDLE_FILE_LINES) {
     if (!nsi.includes(line)) {
       throw new Error(`NSIS bundle incomplete: missing “${line}”`)
+    }
+    const copies = nsi.split(line).length - 1
+    if (copies > 1) {
+      throw new Error(`NSIS bundle duplicated “${line}” (${copies}×)`)
     }
   }
 }

@@ -5,7 +5,7 @@ func (a *App) GetStudioPortFlags() map[string]any {
 	return map[string]any{
 		"virtualCamera":           false,
 		"phonePair":               false,
-		"autoUpdate":              false,
+		"autoUpdate":              true,
 		"minimizeToTrayWhileLive": false,
 	}
 }

@@ -11,10 +11,12 @@ const bridge = readFileSync(join(root, 'desktop-wails/frontend/maka-bridge.js'),
 assert.match(preload, /getStudioPortFlags/)
 assert.match(bridge, /getStudioPortFlags/)
 
-const go = readFileSync(join(root, 'desktop-wails/app_stubs.go'), 'utf8')
-assert.match(go, /"state":\s*"idle"/)
-assert.match(go, /"canOutputToDevice"/)
-assert.doesNotMatch(go, /supported":\s*false/)
+const stubs = readFileSync(join(root, 'desktop-wails/app_stubs.go'), 'utf8')
+assert.match(stubs, /"canOutputToDevice"/)
+assert.doesNotMatch(stubs, /supported":\s*false/)
+const updateGo = readFileSync(join(root, 'desktop-wails/app_update.go'), 'utf8')
+assert.match(updateGo, /GetUpdateStatus/)
+assert.doesNotMatch(stubs, /GetUpdateStatus/)
 
 const flagsGo = readFileSync(join(root, 'desktop-wails/app_port_flags.go'), 'utf8')
 for (const key of ['virtualCamera', 'phonePair', 'autoUpdate', 'minimizeToTrayWhileLive']) {
