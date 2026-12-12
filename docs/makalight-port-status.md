@@ -91,7 +91,7 @@ Open branch `cursor/hide-addon-marketplace-c0c7` points at the same commit (`342
 | `restarts` on snapshot for UI chip | Yes | Incremented on recovery (PR #92) | **Working** |
 | Renderer WHIP / encode / go-live wizard | Shared bundle | Same bundle | **Working** (needs healthy relay) |
 
-**P0 relay parity:** merged PR #92 (`adaa0c0`); **Go self-check** (`internal/relay/selfcheck.go`) adds **`relay-port`** (`127.0.0.1:38473`), **`relay-restarts`** (budget vs cap 30), and **`relay-health`** with **`relayToken`** JSON validation — **field validation** still needed on Sky laptop (no new release tag from this pass).
+**P0 relay parity:** PR #92 + **#101 self-check**; **verify UX** (`verify_hints.go`, `relay-verify.ts`) adds **`hint`**, **`summary`**, and friendlier relay errors — **field validation** still needed on Sky laptop (no new release tag from this pass).
 
 ### Sky laptop relay validation checklist (MakaLight / Wails)
 
@@ -101,7 +101,8 @@ Run on the **Sky** Windows laptop with a **MakaLight-amd64** installer (not Elec
 | --- | --- | --- |
 | 1 | Clean boot — no stray `MAKArelay.exe` / `TabcastRelay.exe` in Task Manager | `relay-orphans` detail: *no stray relay executable* or single owned PID |
 | 2 | Launch **MakaLight** fresh | Relay chip → **Ready** within ~20s; `GET http://127.0.0.1:38473/health` returns JSON with **`relayToken`** |
-| 3 | Setup wizard → **Check relay** | `verifySystem()` green on **`relay-lifecycle`**, **`relay-health`**, **`relay-binary`** (onboarding UI); full verify also reports **`relay-port`**, **`relay-restarts`**, **`relay-node`** |
+| 3 | Setup wizard → **Check relay** | Green on lifecycle, health, binary, **node**, **port**; failures show **What to try** (`hint`) |
+| 3b | Diagnostics → **Verify** (relay stopped) | `dest-hint` shows **`summary`**; drawer uses labeled checks + hints |
 | 4 | Port probe | `relay-port` check OK — listener PID matches relay child or port free when stopped |
 | 5 | Kill relay child once (Task Manager end **node.exe** child under MakaLight, not the shell) | Chip shows recovery message; **`restarts`** on snapshot increments; **`relay-restarts`** detail shows `N/30` and chip returns **Ready** |
 | 6 | `diagnostics:export` after step 5 | Recent `verify` / `relay.autostart` lines present; restart count visible on relay snapshot |

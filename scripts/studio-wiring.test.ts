@@ -6,6 +6,7 @@ import { nextCustomSceneId, removeCustomScene } from '../src/shared/custom-scene
 import { ALERT_HOLD_MS, alertBoxPageUrl, alertCard, parseTwitchIrcAlert, parseTwitchIrcChat, streamChatUrl } from '../src/shared/stream-overlays.ts'
 import { isTwitchStreamKey, sanitizeYouTubeDescription, streamKeyValid, youtubeVideoId } from '../src/shared/stream-wizard.ts'
 import { relayControlStatusShouldRetry, WHIP_DISCONNECT_GRACE_MS } from '../src/shared/live-retry.ts'
+import { verifyCheckLabel } from '../src/shared/relay-verify.ts'
 import { hardenWhipMediaSdp } from '../src/shared/whip-sdp.ts'
 import { rewriteWhipOfferMsids } from '../src/shared/whip-msid.ts'
 import {
@@ -187,6 +188,14 @@ assert.equal(streamKeyValid('twitch', 'live_saved_key_1234567890'), true)
 assert.equal(streamKeyValid('twitch', 'not-a-key'), false)
 assert.equal(streamKeyValid('youtube', 'abcd-efgh-ijkl-mnop'), true)
 assert.equal(streamKeyValid('youtube', ''), false)
+assert.equal(verifyCheckLabel('relay-port'), 'Port 38473')
+assert.match(appTs, /formatVerifyReport/)
+assert.match(appTs, /relayFailureUserMessage/)
+const onboardingWizardTs = readFileSync(
+  new URL('../src/renderer/onboarding-wizard.ts', import.meta.url),
+  'utf8',
+)
+assert.match(onboardingWizardTs, /What to try/)
 
 const onboardingTs = readFileSync(new URL('../src/renderer/onboarding.ts', import.meta.url), 'utf8')
 assert.equal(onboardingTs.includes('start the relay on the left'), false)

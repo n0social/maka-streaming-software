@@ -1,3 +1,5 @@
+import { firstVerifyHint, verifyCheckLabel } from '../shared/relay-verify'
+
 export type WizardStepId = 'welcome' | 'relay' | 'capture' | 'keys' | 'ready'
 
 export type WizardStep = {
@@ -174,8 +176,16 @@ export class SetupWizard {
     const relayCheck = report.checks.find((c) => c.name === 'relay-lifecycle')
     const healthCheck = report.checks.find((c) => c.name === 'relay-health')
     const binaryCheck = report.checks.find((c) => c.name === 'relay-binary')
+    const portCheck = report.checks.find((c) => c.name === 'relay-port')
+    const nodeCheck = report.checks.find((c) => c.name === 'relay-node')
 
-    this.relayOk = Boolean(relayCheck?.ok && healthCheck?.ok && binaryCheck?.ok)
+    this.relayOk = Boolean(
+      relayCheck?.ok &&
+        healthCheck?.ok &&
+        binaryCheck?.ok &&
+        portCheck?.ok !== false &&
+        nodeCheck?.ok !== false,
+    )
 
     if (this.relayOk) {
       const version = snapshot.health?.version ? ` v${snapshot.health.version}` : ''
@@ -186,11 +196,18 @@ export class SetupWizard {
       return
     }
 
-    const lines = report.checks.map((c) => `${c.ok ? '✓' : '✗'} ${c.name}: ${c.detail}`)
+    const lines = report.checks.map((c) => {
+      const short = `${c.ok ? '✓' : '✗'} ${verifyCheckLabel(c.name)}: ${c.detail}`
+      if (!c.ok && c.hint?.trim()) return `${short}\n   → ${c.hint.trim()}`
+      return short
+    })
     statusEl.textContent = lines.join('\n')
     statusEl.dataset.state = 'fail'
-    bodyEl.textContent =
-      'The relay starts with Maka and stops when you close the app. It is not ready yet. Check again in a moment.'
+    const tryLine =
+      report.summary?.trim() ||
+      firstVerifyHint(report.checks) ||
+      'Wait for the relay chip to show Ready, then check again.'
+    bodyEl.textContent = `The relay starts with Maka and stops when you close the app.\n\nWhat to try: ${tryLine}`
     nextBtn.disabled = false
     nextBtn.textContent = 'Check relay'
   }

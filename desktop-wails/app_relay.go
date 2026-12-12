@@ -148,13 +148,18 @@ func (a *App) VerifySystem() map[string]any {
 	}
 
 	ok := relay.VerifyChecksOK(checkRows)
+	summary := relay.VerifySummary(checkRows)
 	outChecks := make([]map[string]any, len(checkRows))
 	for i, c := range checkRows {
-		outChecks[i] = map[string]any{
+		row := map[string]any{
 			"name":   c.Name,
 			"ok":     c.Ok,
 			"detail": c.Detail,
 		}
+		if hint := relay.VerifyHint(c.Name, c.Ok, c.Detail); hint != "" {
+			row["hint"] = hint
+		}
+		outChecks[i] = row
 	}
 	level := diagnostics.Level("info")
 	msg := "Verification passed"
@@ -162,10 +167,11 @@ func (a *App) VerifySystem() map[string]any {
 		level = diagnostics.Level("warn")
 		msg = "Verification failed"
 	}
-	a.diag.Record(level, "verify", msg, "", map[string]any{"checks": outChecks})
+	a.diag.Record(level, "verify", msg, "", map[string]any{"checks": outChecks, "summary": summary})
 
 	return map[string]any{
 		"ok":          ok,
+		"summary":     summary,
 		"checks":      outChecks,
 		"snapshot":    snap,
 		"diagnostics": a.diag.Recent(20),
