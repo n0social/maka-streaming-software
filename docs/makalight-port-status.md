@@ -141,7 +141,7 @@ MAKA_RELAY_INTEGRATION=1 go test ./internal/relay/... -run Integration -v
 | `window:minimize` / `maximize` / `close` | Yes | Yes | **Working** |
 | `shell:open-external` / `open-stream` / `open-home` | Yes | `app_shell.go` | **Working** |
 | `onShellStream` | N/A | Wails event | **Working** (MakaLight-only hook) |
-| Minimize-to-tray while live | Electron tray | Not audited as ported | **Not ported** |
+| Minimize-to-tray while live | Electron tray | Wails `app_tray.go` (Windows systray) | **Partial** (Windows) |
 
 ### 4. Recording, scene images, local files
 
@@ -250,7 +250,7 @@ Reference: [studio-redesign-handoff.md](./studio-redesign-handoff.md). Target is
 | **P0** | **Readme-hero program + stream-info** fidelity | Placeholder metadata; empty/cream program until capture |
 | **P1** | **Virtual camera** (`vcam:*` stubs) | Button visible; opens unavailable modal only |
 | **P1** | **Phone pair** (`phone-pair:*` stubs) | No LAN WebRTC server |
-| **P1** | **Minimize-to-tray while live** | Electron tray behavior not ported |
+| **P1** | **Minimize-to-tray while live** | Windows systray in `desktop-wails/app_tray.go`; macOS/Linux stub |
 | **P1** | **Auto-update** (`app:update-*` stubs) | Manual MakaLight installs |
 | ~~**P1**~~ | **Top bar / settings chrome** vs hero | PR `makalight-topbar` — gear, trailing version, relay placement |
 | **P2** | **Addon host** | Stubs; marketplace hidden on baseline |

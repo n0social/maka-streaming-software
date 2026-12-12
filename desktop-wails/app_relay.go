@@ -16,6 +16,7 @@ import (
 
 func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
+	a.wireTray()
 	a.wireAutoUpdate()
 	go a.emitRelayLoop()
 	go a.autoStartRelay()
@@ -58,6 +59,9 @@ func (a *App) autoStartRelay() {
 }
 
 func (a *App) shutdown(ctx context.Context) {
+	if a.tray != nil {
+		a.tray.Quit()
+	}
 	a.prepareQuitHandshake()
 	a.winAudio.Stop()
 	stopCtx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
@@ -69,6 +73,7 @@ func (a *App) emitRelaySnapshot() {
 	if a.ctx == nil {
 		return
 	}
+	a.syncTrayLiveState()
 	wailsruntime.EventsEmit(a.ctx, "relay:update", a.relay.GetSnapshot())
 }
 

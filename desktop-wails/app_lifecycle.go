@@ -48,6 +48,9 @@ func (a *App) AckPrepareQuit() {
 }
 
 func (a *App) beforeClose(_ context.Context) bool {
+	if a.maybeMinimizeToTrayOnClose() {
+		return true
+	}
 	a.prepareQuitHandshake()
 	return false
 }
