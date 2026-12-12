@@ -5,14 +5,15 @@ package relay
 import (
 	"context"
 	"net/http"
-	"os/exec"
 	"time"
+
+	"github.com/n0social/maka-streaming-software/desktop-wails/internal/winproc"
 )
 
 var legacyRelayExeNames = []string{"MAKArelay.exe", "TabcastRelay.exe"}
 
 func killProcessImage(image string) {
-	_, _ = exec.Command("taskkill", "/IM", image, "/F", "/T").CombinedOutput()
+	_, _ = winproc.Command("taskkill", "/IM", image, "/F", "/T").CombinedOutput()
 }
 
 func killOrphanRelayTrays() {
@@ -20,14 +21,14 @@ func killOrphanRelayTrays() {
 Get-CimInstance Win32_Process -Filter "Name='powershell.exe' OR Name='pwsh.exe'" -ErrorAction SilentlyContinue |
 Where-Object { $_.CommandLine -match '(MAKArelay|TabcastRelay).*tray\.ps1' } |
 ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`
-	_, _ = exec.Command("powershell.exe", "-NoProfile", "-Command", script).CombinedOutput()
+	_, _ = winproc.Command("powershell.exe", "-NoProfile", "-Command", script).CombinedOutput()
 }
 
 func killListenersOnPort(port int) {
 	script := `
 Get-NetTCPConnection -LocalPort ` + itoa(port) + ` -State Listen -ErrorAction SilentlyContinue |
 ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue }`
-	_, _ = exec.Command("powershell.exe", "-NoProfile", "-Command", script).CombinedOutput()
+	_, _ = winproc.Command("powershell.exe", "-NoProfile", "-Command", script).CombinedOutput()
 }
 
 func itoa(n int) string {
@@ -63,7 +64,7 @@ func terminateStaleRelayListeners(ctx context.Context, ownedPid int) {
 	}
 
 	if ownedPid > 0 {
-		_, _ = exec.Command("taskkill", "/PID", itoa(ownedPid), "/F", "/T").CombinedOutput()
+		_, _ = winproc.Command("taskkill", "/PID", itoa(ownedPid), "/F", "/T").CombinedOutput()
 	}
 
 	killOrphanRelayTrays()

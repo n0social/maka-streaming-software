@@ -2,8 +2,14 @@
 
 package main
 
-import "os/exec"
+import (
+	"os/exec"
+
+	"github.com/n0social/maka-streaming-software/desktop-wails/internal/winproc"
+)
 
 func launchUpdateInstaller(path string) error {
-	return exec.Command(path, "/S").Start()
+	cmd := exec.Command(path, "/S")
+	winproc.ApplyNoWindow(cmd)
+	return cmd.Start()
 }

@@ -8,6 +8,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+
+	"github.com/n0social/maka-streaming-software/desktop-wails/internal/winproc"
 	"strconv"
 	"strings"
 	"sync"
@@ -95,6 +97,7 @@ func (s *WindowService) Start(sourceID string) StartResult {
 	ctx, cancel := context.WithCancel(context.Background())
 	s.cancel = cancel
 	cmd := exec.CommandContext(ctx, resolveNodeBin(), layout.script, strconv.Itoa(pid))
+	winproc.ApplyNoWindow(cmd)
 	cmd.Dir = layout.cwd
 	cmd.Env = append(os.Environ(), nodePathEnv(layout.nodeModules))
 	stdout, err := cmd.StdoutPipe()

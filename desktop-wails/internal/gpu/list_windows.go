@@ -4,9 +4,10 @@ package gpu
 
 import (
 	"context"
-	"os/exec"
 	"strings"
 	"time"
+
+	"github.com/n0social/maka-streaming-software/desktop-wails/internal/winproc"
 )
 
 // platformListOptions enumerates adapters via Win32_VideoController (same query as Electron gpu-info.ts).
@@ -14,14 +15,13 @@ func platformListOptions() []Option {
 	options := []Option{systemDefault}
 	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(
+	cmd := winproc.CommandContext(
 		ctx,
 		"powershell.exe",
 		"-NoProfile",
 		"-Command",
 		"Get-CimInstance Win32_VideoController | Where-Object { $_.Name } | Select-Object -ExpandProperty Name",
 	)
-	cmd.SysProcAttr = hiddenWindowAttr()
 	out, err := cmd.Output()
 	if err != nil {
 		return windowsFallback(options)
