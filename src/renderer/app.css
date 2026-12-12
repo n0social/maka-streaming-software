@@ -97,6 +97,7 @@ body[data-mode='settings'] .topbar #btn-settings {
   display: inline-flex !important;
   border-color: #ffc40c;
   background: rgba(201, 162, 39, 0.12);
+  color: #1a1408;
 }
 
 body[data-mode='settings'] #brand-tag {
@@ -292,6 +293,17 @@ body[data-mode='settings'] #brand-tag {
   background: rgba(201, 162, 39, 0.08);
 }
 
+
+.topbar-icon-svg { display:block; flex-shrink:0; }
+.topbar-trailing { display:inline-flex; align-items:center; gap:0.35rem; flex-shrink:0; order:6; }
+.topbar-relay { flex-shrink:0; max-width:min(34vw,11rem); order:5; }
+.topbar-relay #relay-label { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+body[data-shell='makalight'] .brand .version--brand { display:none; }
+body[data-shell='makalight'] .version--trailing { display:inline-flex !important; margin-right:0.1rem; }
+body[data-shell='makalight'] .topbar-relay { order:2; margin-left:0.15rem; max-width:min(28vw,9.5rem); padding:0.26rem 0.55rem; font-size:0.58rem; }
+body[data-shell='makalight'] .topbar-center-title { order:3; }
+body[data-shell='makalight'] .topbar-spacer { order:4; }
+
 body[data-mode='settings'] .topbar-center-title {
   visibility: hidden;
 }
@@ -302,7 +314,8 @@ body[data-mode='settings'] .topbar-center-title {
 .topbar .relay-chip,
 .topbar .go-live,
 .topbar .ghost,
-.topbar .win-controls {
+.topbar .win-controls,
+.topbar .topbar-trailing {
   -webkit-app-region: no-drag;
   app-region: no-drag;
 }
@@ -341,7 +354,8 @@ body[data-mode='settings'] .topbar-center-title {
   white-space: nowrap;
 }
 
-.brand .version {
+.brand .version,
+.version--trailing {
   font-size: 0.62rem;
   color: var(--muted);
   border: 1px solid #e6dfd0;
@@ -350,6 +364,8 @@ body[data-mode='settings'] .topbar-center-title {
   font-family: var(--font-headline);
   font-weight: 700;
   letter-spacing: 0.04em;
+  align-items: center;
+  line-height: 1.2;
 }
 
 .mark {
@@ -371,6 +387,7 @@ body[data-mode='settings'] .topbar-center-title {
 .topbar-spacer {
   flex: 1;
   min-width: 0.5rem;
+  order: 1;
 }
 
 .tabs {

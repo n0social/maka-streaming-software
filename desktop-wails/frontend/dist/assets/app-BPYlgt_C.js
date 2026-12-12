@@ -3269,6 +3269,8 @@ async function refreshVersionLabels(maka) {
   const relayLine = info.relayVersion ? `Relay v${info.relayVersion}` : "Relay —";
   const appVersionTop = document.getElementById("app-version-label");
   if (appVersionTop) appVersionTop.textContent = info.appVersion;
+  const appVersionTrailing = document.getElementById("app-version-trailing");
+  if (appVersionTrailing) appVersionTrailing.textContent = info.appVersion;
   const settingsApp = document.getElementById("settings-app-version");
   const settingsRelay = document.getElementById("settings-relay-version");
   const footer = document.getElementById("settings-footer-version");
@@ -6997,6 +6999,7 @@ function enterStudioFromIntro() {
   });
 }
 if (isMakaLightShell()) {
+  document.body.dataset.shell = "makalight";
   enterStudioFromIntro();
 } else {
   document.body.dataset.intro = "1";
