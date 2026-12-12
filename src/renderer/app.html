@@ -51,11 +51,21 @@
           </div>
           <span class="version" id="app-version-label">2.8.3</span>
         </div>
+        <p class="topbar-center-title drag" id="topbar-center-title">Maka Studio</p>
         <div class="topbar-spacer"></div>
         <div class="relay-chip" id="relay-chip" data-state="stopped" data-tour="relay">
           <span class="dot"></span>
           <span id="relay-label">Relay offline</span>
         </div>
+        <button
+          type="button"
+          class="ghost topbar-icon-btn"
+          id="btn-help"
+          title="Help — makalive.stream"
+          aria-label="Help"
+        >
+          ?
+        </button>
         <button type="button" class="ghost" id="btn-settings" title="Settings" aria-pressed="false">Settings</button>
         <div class="win-controls no-drag">
           <button type="button" id="btn-win-min" aria-label="Minimize">─</button>
@@ -278,9 +288,10 @@
       <main class="stage" aria-label="Program">
         <div class="program-column">
           <section class="program" id="program" data-tour="program">
-            <div class="program-label">
-              Program
-              <span class="program-mode">• Live Output</span>
+            <div class="program-label" id="program-label">
+              <span class="program-label-kicker">Program</span>
+              <span class="program-label-dot" aria-hidden="true">•</span>
+              <span class="program-mode">Live Output</span>
             </div>
             <img id="program-scene-bg" class="program-scene-bg" alt="" hidden />
             <video id="program-video" autoplay muted playsinline hidden></video>

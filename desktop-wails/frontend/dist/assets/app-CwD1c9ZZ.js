@@ -6445,6 +6445,10 @@ const settingsView = initSettingsView(window.maka, {
     void window.maka.checkForUpdates().then(renderUpdateBanner);
   }
 });
+const btnHelp = document.getElementById("btn-help");
+btnHelp?.addEventListener("click", () => {
+  void window.maka.openHome();
+});
 btnSettings.addEventListener("click", () => {
   if (currentMode === "settings") {
     void window.maka.exitSettingsMode();
@@ -6981,7 +6985,9 @@ updateBannerDismiss.addEventListener("click", () => {
 });
 window.maka.onUpdateStatus(renderUpdateBanner);
 const appIntro = document.getElementById("app-intro");
-document.body.dataset.intro = "1";
+function isMakaLightShell() {
+  return Boolean(window.go?.main?.App);
+}
 function enterStudioFromIntro() {
   appIntro.hidden = true;
   delete document.body.dataset.intro;
@@ -6989,6 +6995,11 @@ function enterStudioFromIntro() {
     if (s.onboardingComplete) return;
     window.setTimeout(() => onboardingTour.start(), 200);
   });
+}
+if (isMakaLightShell()) {
+  enterStudioFromIntro();
+} else {
+  document.body.dataset.intro = "1";
 }
 document.getElementById("app-intro-stream").addEventListener("click", () => {
   enterStudioFromIntro();

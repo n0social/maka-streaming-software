@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url'
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const dist = join(root, 'desktop-wails', 'frontend', 'dist')
 const port = Number(process.env.MAKALIGHT_PREVIEW_PORT || 8765)
+const previewOnboardingComplete = process.env.MAKALIGHT_PREVIEW_ONBOARDING_COMPLETE === '1'
 
 const appVersion = (() => {
   try {
@@ -21,18 +22,44 @@ const appVersion = (() => {
   }
 })()
 
+const PREVIEW_MOCK_SCRIPT = '/preview-bridge-mock.js'
+
 const MOCK_BRIDGE = `
 window.go = { main: { App: {
   GetVersionInfo: () => ({ appVersion: ${JSON.stringify(appVersion)}, relayVersion: null, platform: 'linux' }),
   GetRelay: () => ({ lifecycle: 'stopped', health: null, status: null, error: null, pid: null }),
   GetSettings: () => ({
     bitrateProfile: '720p30', adaptiveEncode: true, startupMode: 'studio',
-    onboardingComplete: false, setupWizardComplete: false,
+    onboardingComplete: ${previewOnboardingComplete}, setupWizardComplete: false,
+    gpuPreference: 'default', videoEncoderPreference: 'auto',
+    audioMicBitrateKbps: 128, audioDesktopBitrateKbps: 160,
+    minimizeToTrayWhileLive: false, labMode: false, autoCheckUpdatesOnStartup: true,
+    recordingSaveFolder: '',
     streamDestinations: { twitch: { enabled: false, key: '' }, youtube: { enabled: false, key: '' }, custom: { enabled: false, url: '', key: '' } },
   }),
-  GetMode: () => 'studio',
+  SetSettings: (patch) => ({ ...window.go.main.App.GetSettings(), ...(patch || {}) }),
+  ListGpuOptions: () => ([
+    { id: 'default', label: 'System default' },
+    { id: 'integrated', label: 'Integrated graphics (when available)' },
+  ]),
+  GetMode: () => (document.body?.dataset?.mode || 'studio'),
   GetWorkspaceMode: () => 'studio',
+  SetMode: (mode) => {
+    if (typeof document !== 'undefined' && document.body) {
+      document.body.dataset.mode = mode === 'settings' ? 'settings' : 'studio'
+    }
+    return mode
+  },
+  ExitSettingsMode: () => {
+    if (typeof document !== 'undefined' && document.body) {
+      document.body.dataset.mode = 'studio'
+    }
+    return null
+  },
   ListCaptureSources: () => [],
+  ListAddonPanels: () => [],
+  GetPhonePair: () => ({ paired: false, qrDataUrl: null }),
+  GetVcamCapability: () => ({ supported: false }),
   BrowserTabs: () => [],
   BrowserState: () => ({ url: '', title: '', canGoBack: false, canGoForward: false }),
 }}};
@@ -51,6 +78,11 @@ const mime = {
 
 const server = createServer(async (req, res) => {
   const url = (req.url || '/').split('?')[0]
+  if (url === PREVIEW_MOCK_SCRIPT) {
+    res.writeHead(200, { 'Content-Type': 'text/javascript' })
+    res.end(MOCK_BRIDGE)
+    return
+  }
   const path = url === '/' ? '/app.html' : url
   const file = join(dist, path)
   if (!file.startsWith(dist) || !existsSync(file)) {
@@ -59,12 +91,13 @@ const server = createServer(async (req, res) => {
     return
   }
   let body = await readFileAsync(file)
-  if (path.endsWith('app.html')) {
+  const isAppHtml = path.endsWith('app.html') || path.endsWith('index.html')
+  if (isAppHtml) {
     let html = body.toString('utf8')
-    if (!html.includes(MOCK_BRIDGE)) {
+    if (!html.includes(PREVIEW_MOCK_SCRIPT)) {
       html = html.replace(
         '<script src="./maka-bridge.js"></script>',
-        `<script>${MOCK_BRIDGE}</script>\n    <script src="./maka-bridge.js"></script>`,
+        `<script src="${PREVIEW_MOCK_SCRIPT}"></script>\n    <script src="./maka-bridge.js"></script>`,
       )
     }
     body = Buffer.from(html, 'utf8')
