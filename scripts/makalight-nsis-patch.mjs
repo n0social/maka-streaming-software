@@ -6,6 +6,7 @@ export const MARKER = '; MAKALIGHT_RELAY_BUNDLE'
 export const BUNDLE_FILE_LINES = [
   'File /r "..\\..\\bin\\relay"',
   'File /r "..\\..\\bin\\node"',
+  'File /r "..\\..\\bin\\window-audio"',
   'File "..\\..\\bin\\makalight-bundle.json"',
 ]
 
