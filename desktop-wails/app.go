@@ -12,6 +12,7 @@ import (
 	"github.com/n0social/maka-streaming-software/desktop-wails/internal/diagnostics"
 	"github.com/n0social/maka-streaming-software/desktop-wails/internal/relay"
 	"github.com/n0social/maka-streaming-software/desktop-wails/internal/settings"
+	"github.com/n0social/maka-streaming-software/desktop-wails/internal/tray"
 	"github.com/n0social/maka-streaming-software/desktop-wails/internal/updater"
 	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
@@ -41,6 +42,9 @@ type App struct {
 	prepareQuitOnce sync.Once
 	prepareQuitMu   sync.Mutex
 	prepareQuitAck  chan struct{}
+
+	lastRelayLifecycle string
+	tray               *tray.Service
 }
 
 func NewApp() (*App, error) {
@@ -72,7 +76,10 @@ func (a *App) emitRelaySnapshotOnce() {
 	refreshCtx, cancel := context.WithTimeout(a.ctx, 4*time.Second)
 	_ = a.relay.Refresh(refreshCtx)
 	cancel()
-	wailsruntime.EventsEmit(a.ctx, "relay:update", a.relay.GetSnapshot())
+	snap := a.relay.GetSnapshot()
+	a.maybeSyncRelayConfigOnLifecycleChange(a.lastRelayLifecycle, snap.Lifecycle)
+	a.lastRelayLifecycle = snap.Lifecycle
+	wailsruntime.EventsEmit(a.ctx, "relay:update", snap)
 }
 
 func (a *App) emitRelayLoop() {
@@ -217,6 +224,9 @@ func (a *App) SetSettings(partial map[string]any) map[string]any {
 	if err != nil {
 		return a.settings.Get()
 	}
+	if relay.SettingsPartialAffectsRelayConfig(partial) {
+		go a.syncRelayConfigFromSettings()
+	}
 	return out
 }
 
@@ -230,6 +240,9 @@ func (a *App) WindowMaximize() bool {
 }
 
 func (a *App) WindowClose() {
+	if a.maybeMinimizeToTrayOnClose() {
+		return
+	}
 	a.prepareQuitHandshake()
 	wailsruntime.Quit(a.ctx)
 }

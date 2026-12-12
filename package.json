@@ -69,6 +69,7 @@
     "test:makalight-dist": "node scripts/verify-makalight-dist.test.mjs",
     "test:makalight-nsis": "node scripts/makalight-nsis.test.mjs",
     "test:makalight-window-audio": "node scripts/makalight-stage-window-audio.test.mjs",
+    "test:makalight-functionality-port": "node scripts/makalight-functionality-port.test.mjs",
     "test:window-audio": "cd desktop-wails && go test ./internal/audio/... -count=1 -v",
     "makalight:preview": "node scripts/makalight-preview-server.mjs",
     "makalight:debug": "node scripts/makalight-debug.mjs",
@@ -92,6 +93,7 @@
     "test:capture-health": "node --experimental-strip-types scripts/capture-health.test.mjs",
     "test:capture-fallback": "node --experimental-strip-types scripts/capture-fallback.test.mjs",
     "test:live-retry": "node scripts/live-retry.test.mjs",
+    "test:relay-verify": "node --experimental-strip-types scripts/relay-verify.test.mjs",
     "verify:site-seo": "node scripts/verify-site-seo.mjs",
     "test:studio-ui": "node scripts/studio-wiring-ui.mjs",
     "dev:studio": "electron-vite dev"

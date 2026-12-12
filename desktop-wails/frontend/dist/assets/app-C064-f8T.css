@@ -3133,6 +3133,16 @@ body:not([data-mode='settings']) .settings-view {
   padding: 0;
   font: inherit;
 }
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stream-title-input::placeholder,
+.stream-category-input::placeholder {
+  color: #6b6256;
+  opacity: 1;
+}
 
 .stream-title-input {
   font-weight: 700;
@@ -3324,6 +3334,8 @@ body.onboarding-active {
   position: fixed;
   inset: 0;
   z-index: 10000;
+  /* Let spotlight targets (scenes, Go Live, sources) receive clicks during the tour. */
+  pointer-events: none;
 }
 
 .onboarding.hidden {

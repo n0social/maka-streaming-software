@@ -24,10 +24,13 @@ func TestStubUpdateStatusShape(t *testing.T) {
 func TestStudioPortFlagsMatchStubs(t *testing.T) {
 	var a App
 	flags := a.GetStudioPortFlags()
-	for _, key := range []string{"virtualCamera", "phonePair", "minimizeToTrayWhileLive"} {
+	for _, key := range []string{"virtualCamera", "phonePair"} {
 		if flags[key] != false {
 			t.Fatalf("%s expected false while stubbed, got %#v", key, flags[key])
 		}
+	}
+	if flags["minimizeToTrayWhileLive"] != true {
+		t.Fatalf("minimizeToTrayWhileLive expected true when tray is ported, got %#v", flags["minimizeToTrayWhileLive"])
 	}
 	if flags["autoUpdate"] != true {
 		t.Fatalf("autoUpdate expected true when updater is ported, got %#v", flags["autoUpdate"])
