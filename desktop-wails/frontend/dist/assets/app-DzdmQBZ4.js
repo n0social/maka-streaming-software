@@ -1,3 +1,64 @@
+const CHECK_LABELS = {
+  "relay-entry": "Relay install path",
+  "relay-node": "Node runtime",
+  "relay-binary": "Relay entry file",
+  "relay-lifecycle": "Relay process",
+  "relay-health": "Health endpoint (:38473)",
+  "relay-port": "Port 38473",
+  "relay-restarts": "Recovery budget",
+  "relay-orphans": "Stray relay processes",
+  "studio-window": "Studio window"
+};
+function verifyCheckLabel(name) {
+  return CHECK_LABELS[name] ?? name;
+}
+function formatVerifyCheckLine(check) {
+  const mark = check.ok ? "OK " : "FAIL";
+  const label = verifyCheckLabel(check.name);
+  const lines = [`${mark}  ${label}`, `      ${check.detail}`];
+  if (!check.ok && check.hint?.trim()) lines.push(`      → ${check.hint.trim()}`);
+  return lines.join("\n");
+}
+function formatVerifyReport(report) {
+  const lines = report.checks.map((c) => formatVerifyCheckLine(c));
+  lines.unshift(report.ok ? "Verification PASSED" : "Verification FAILED");
+  if (!report.ok) {
+    const summary = report.summary?.trim() || firstVerifyHint(report.checks);
+    if (summary) lines.splice(1, 0, "", `What to try: ${summary}`);
+  }
+  return lines.join("\n");
+}
+function firstVerifyHint(checks) {
+  for (const c of checks) {
+    if (!c.ok && c.hint?.trim()) return c.hint.trim();
+  }
+  return "";
+}
+function relayChecksFailedForLive(checks) {
+  const critical = /* @__PURE__ */ new Set(["relay-lifecycle", "relay-health", "relay-binary", "relay-node", "relay-port", "relay-restarts"]);
+  return checks.filter((c) => !c.ok && critical.has(c.name));
+}
+function relayFailureUserMessage(error, options) {
+  const raw = relayErrorPlain(error);
+  if (!raw) {
+    const failed = options?.verify ? relayChecksFailedForLive(options.verify.checks) : [];
+    if (failed.length) {
+      return failed[0].hint?.trim() || options?.verify?.summary?.trim() || `${verifyCheckLabel(failed[0].name)} failed — ${failed[0].detail}`;
+    }
+    return "Local relay is not ready. Wait for the relay chip to show Ready, or run Verify in Diagnostics.";
+  }
+  const lower = raw.toLowerCase();
+  if (lower.includes("not found") && lower.includes("relay")) return "Relay files missing beside MakaLight.exe — reinstall the MakaLight-amd64 installer.";
+  if (lower.includes("node") && lower.includes("not found")) return "Portable Node (node\\node.exe) missing — reinstall MakaLight-amd64-installer.exe.";
+  if (lower.includes("econnrefused") || lower.includes("connection refused")) return "Relay not listening on 127.0.0.1:38473 — wait for Ready or press Start relay.";
+  if (lower.includes("recovery budget") || lower.includes("/30")) return "Relay auto-recovery exhausted — quit Maka completely and reopen.";
+  if (raw.length > 220) return raw.slice(0, 217) + "…";
+  return raw;
+}
+function relayErrorPlain(error) {
+  if (error == null || error === "") return "";
+  return typeof error === "string" ? error : String(error);
+}
 const ENCODE_PROFILE_ORDER = [
   "cloud720p30",
   "720p30",
@@ -3201,7 +3262,11 @@ class SetupWizard {
     const relayCheck = report.checks.find((c) => c.name === "relay-lifecycle");
     const healthCheck = report.checks.find((c) => c.name === "relay-health");
     const binaryCheck = report.checks.find((c) => c.name === "relay-binary");
-    this.relayOk = Boolean(relayCheck?.ok && healthCheck?.ok && binaryCheck?.ok);
+    const portCheck = report.checks.find((c) => c.name === "relay-port");
+    const nodeCheck = report.checks.find((c) => c.name === "relay-node");
+    this.relayOk = Boolean(
+      relayCheck?.ok && healthCheck?.ok && binaryCheck?.ok && portCheck?.ok !== false && nodeCheck?.ok !== false
+    );
     if (this.relayOk) {
       const version = snapshot.health?.version ? ` v${snapshot.health.version}` : "";
       statusEl.textContent = `Relay online${version} — health endpoint OK`;
@@ -3210,10 +3275,18 @@ class SetupWizard {
       nextBtn.textContent = "Next";
       return;
     }
-    const lines = report.checks.map((c) => `${c.ok ? "✓" : "✗"} ${c.name}: ${c.detail}`);
+    const lines = report.checks.map((c) => {
+      const short = `${c.ok ? "✓" : "✗"} ${verifyCheckLabel(c.name)}: ${c.detail}`;
+      if (!c.ok && c.hint?.trim()) return `${short}
+   → ${c.hint.trim()}`;
+      return short;
+    });
     statusEl.textContent = lines.join("\n");
     statusEl.dataset.state = "fail";
-    bodyEl.textContent = "The relay starts with Maka and stops when you close the app. It is not ready yet. Check again in a moment.";
+    const tryLine = report.summary?.trim() || firstVerifyHint(report.checks) || "Wait for the relay chip to show Ready, then check again.";
+    bodyEl.textContent = `The relay starts with Maka and stops when you close the app.
+
+What to try: ${tryLine}`;
     nextBtn.disabled = false;
     nextBtn.textContent = "Check relay";
   }
@@ -3815,10 +3888,6 @@ const lifecycleCopy = {
   live: "LIVE",
   error: "Relay error"
 };
-function relayErrorPlain(error) {
-  if (error == null || error === "") return "";
-  return typeof error === "string" ? error : String(error);
-}
 function relayChipLabel(snapshot) {
   const base = lifecycleCopy[snapshot.lifecycle] ?? "Relay ready";
   const errText = relayErrorPlain(snapshot.error);
@@ -4582,7 +4651,7 @@ function renderRelay(snapshot) {
     relayError.textContent = liveRecoveryFatal ? `${label} — stream key or ingest rejected (auto-retry stopped).` : `${label} — could not restore the stream after ${MAX_LIVE_RETRY_ATTEMPTS} attempts.`;
   } else if (relayErrorPlain(snapshot.error) && !(live && liveReconnecting)) {
     relayError.hidden = false;
-    relayError.textContent = relayErrorPlain(snapshot.error);
+    relayError.textContent = relayFailureUserMessage(snapshot.error);
   } else if (!liveRecoveryExhausted) {
     relayError.hidden = true;
     relayError.textContent = "";
@@ -5001,8 +5070,9 @@ async function ensureRelayReadyForLive() {
     { timeoutMs: 45e3 }
   );
   if (!snapshot.health) {
+    const report = await window.maka.verifySystem();
     throw new Error(
-      snapshot.error ?? "MAKArelay did not respond. Open Settings or restart the app, then confirm the relay chip shows Ready."
+      relayFailureUserMessage(snapshot.error, { verify: report }) || "Local relay did not respond on 127.0.0.1:38473 — wait for Ready on the relay chip or run Verify in Diagnostics."
     );
   }
   return snapshot;
@@ -5015,8 +5085,9 @@ async function snapshotWithReachableRelay() {
     snapshot = await ensureRelayReadyForLive();
   }
   if (!snapshot.health || !await pingRelayHealth()) {
+    const report = await window.maka.verifySystem();
     throw new Error(
-      snapshot.error ?? "MAKArelay is not reachable at 127.0.0.1:38473. Wait for Ready on the relay chip or press Start relay."
+      relayFailureUserMessage(snapshot.error, { verify: report }) || "Local relay is not reachable at 127.0.0.1:38473 — wait for Ready or press Start relay."
     );
   }
   return snapshot;
@@ -6824,13 +6895,17 @@ async function runVerification() {
   diagDrawer.hidden = false;
   diagDrawer.textContent = "Running verification…";
   const report = await window.maka.verifySystem();
-  const lines = report.checks.map((c) => `${c.ok ? "OK " : "FAIL"}  ${c.name} — ${c.detail}`);
-  lines.unshift(report.ok ? "Verification PASSED" : "Verification FAILED");
-  lines.push("", "Recent diagnostics:", formatDiag(report.diagnostics));
-  diagDrawer.textContent = lines.join("\n");
+  const block = formatVerifyReport(report);
+  diagDrawer.textContent = `${block}
+
+Recent diagnostics:
+${formatDiag(report.diagnostics)}`;
   diagDrawer.dataset.fail = report.ok ? "0" : "1";
   if (!report.ok) {
-    setDestError("System verification failed — see Diagnostics.");
+    const summary = report.summary?.trim() || report.checks.find((c) => !c.ok && c.hint)?.hint?.trim() || "System verification failed — see Diagnostics.";
+    setDestError(summary);
+  } else {
+    setDestError(null);
   }
 }
 window.maka.onDiagnostic((event) => {
