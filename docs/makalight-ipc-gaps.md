@@ -14,7 +14,7 @@ Historical: P0 lifecycle/version fixes landed in **0.1.2** (`appmeta`, lifecycle
 | **P0** | Relay auto-restart + 3× health-miss recovery | Relay dies; Go Live recovery fails; no `rN` in chip | `scheduleRestart` cap 30 — `relay.ts` | **Fixed** `live_retry.go`, `Manager.scheduleRestart` | `internal/relay/manager.go` |
 | **P0** | `TABCAST_*` env parity on relay child | Wrong WHIP URL for legacy relay scripts | `resolveLaunch()` — `relay.ts` | **Fixed** on spawn | `internal/relay/manager.go` |
 | **P0** | Install layout `relay/` + `node/node.exe` | Verify fails `relay-entry` / `relay-node` | `resources/relay` | Exe-adjacent paths + `VerifySystem` | `manager.go`, `app_relay.go` |
-| **P0** | Window/game audio capture | Flat meters / no desktop audio | Full IPC | **Partial** — `internal/audio` (Windows) | `app.go`, `internal/audio/*` |
+| **P0** | Window/game audio capture | Flat meters / no desktop audio | Full IPC | **Partial** — `internal/audio` + staged `window-audio/` (Windows real-game validation) | `app.go`, `internal/audio/*`, `makalight-stage.mjs` |
 | **P1** | Main-process relay diagnostics | Thin support bundle | `recordDiagnostic` in `relay.ts` | Autostart `relay.autostart` + renderer QoS | `app_relay.go`, `app_diagnostics.go` |
 | **P1** | `onPrepareQuit` graceful teardown | WHIP torn down on exit | `app:prepare-quit` round-trip | Stub only | `app_stubs.go` |
 | **P1** | GPU list / encoder settings helpers | Empty GPU dropdown | `system:list-gpu-options` | Stub | `app_stubs.go` |

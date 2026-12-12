@@ -11,6 +11,19 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
+)
+
+const (
+	workerReadyLine      = "WINDOW_AUDIO_READY"
+	workerErrorPrefix    = "WINDOW_AUDIO_ERROR "
+	workerReadyTimeout   = 8 * time.Second
+	captureFailMessage   = "Could not capture that window’s audio."
+	unavailableMessage   = "Window audio capture is unavailable in this build."
+	nonWindowsMessage    = "Game audio follows a window on Windows."
+	pickWindowMessage    = "Pick a gameplay window for game audio."
+	pidNotFoundMessage   = "Could not find the app for that window."
+	maxPcmFrameSizeBytes = 8 * 1024 * 1024
 )
 
 // StartResult matches Electron window-audio:start JSON.
@@ -59,19 +72,19 @@ func (s *WindowService) Stop() {
 func (s *WindowService) Start(sourceID string) StartResult {
 	s.Stop()
 	if !platformIsWindows() {
-		return StartResult{Ok: false, Message: "Game audio follows a window on Windows."}
+		return StartResult{Ok: false, Message: nonWindowsMessage}
 	}
 	hwnd, ok := windowHandleFromCaptureSourceID(sourceID)
 	if !ok {
-		return StartResult{Ok: false, Message: "Pick a gameplay window for game audio."}
+		return StartResult{Ok: false, Message: pickWindowMessage}
 	}
 	pid, err := pidForWindowHandle(hwnd)
 	if err != nil || pid <= 0 {
-		return StartResult{Ok: false, Message: "Could not find the app for that window."}
+		return StartResult{Ok: false, Message: pidNotFoundMessage}
 	}
-	worker, err := resolveWorkerScript()
+	layout, err := resolveWorkerLayout()
 	if err != nil {
-		return StartResult{Ok: false, Message: "Window audio capture is unavailable in this build."}
+		return StartResult{Ok: false, Message: unavailableMessage}
 	}
 
 	s.mu.Lock()
@@ -81,39 +94,76 @@ func (s *WindowService) Start(sourceID string) StartResult {
 
 	ctx, cancel := context.WithCancel(context.Background())
 	s.cancel = cancel
-	repoRoot := filepath.Dir(filepath.Dir(filepath.Dir(worker)))
-	cmd := exec.CommandContext(ctx, nodeBin(), worker, strconv.Itoa(pid))
-	cmd.Dir = repoRoot
-	cmd.Env = append(os.Environ(), nodePathEnv(repoRoot))
-	cmd.Stderr = os.Stderr
+	cmd := exec.CommandContext(ctx, resolveNodeBin(), layout.script, strconv.Itoa(pid))
+	cmd.Dir = layout.cwd
+	cmd.Env = append(os.Environ(), nodePathEnv(layout.nodeModules))
 	stdout, err := cmd.StdoutPipe()
+	if err != nil {
+		cancel()
+		return StartResult{Ok: false, Message: err.Error()}
+	}
+	stderr, err := cmd.StderrPipe()
 	if err != nil {
 		cancel()
 		return StartResult{Ok: false, Message: err.Error()}
 	}
 	if err := cmd.Start(); err != nil {
 		cancel()
-		return StartResult{Ok: false, Message: "Could not capture that window’s audio."}
+		return StartResult{Ok: false, Message: captureFailMessage}
+	}
+	if msg, ok := waitWorkerReady(stderr, cmd, workerReadyTimeout); !ok {
+		cancel()
+		_ = cmd.Process.Kill()
+		if msg == "" {
+			msg = captureFailMessage
+		}
+		return StartResult{Ok: false, Message: msg}
 	}
 	s.cmd = cmd
 	go s.pumpPCM(stdout, active, cancel)
 	return StartResult{Ok: true, Session: active}
 }
 
+func waitWorkerReady(stderr io.Reader, cmd *exec.Cmd, timeout time.Duration) (message string, ok bool) {
+	type outcome struct {
+		ready   bool
+		message string
+	}
+	ch := make(chan outcome, 1)
+	go func() {
+		sc := bufio.NewScanner(stderr)
+		for sc.Scan() {
+			line := strings.TrimSpace(sc.Text())
+			switch {
+			case line == workerReadyLine:
+				go func() { _, _ = io.Copy(os.Stderr, stderr) }()
+				ch <- outcome{ready: true}
+				return
+			case strings.HasPrefix(line, workerErrorPrefix):
+				ch <- outcome{message: strings.TrimPrefix(line, workerErrorPrefix)}
+				return
+			case strings.HasPrefix(line, "loopback-capture unavailable:"):
+				ch <- outcome{message: unavailableMessage}
+				return
+			}
+		}
+		_ = cmd.Wait()
+		ch <- outcome{message: captureFailMessage}
+	}()
+	select {
+	case o := <-ch:
+		return o.message, o.ready
+	case <-time.After(timeout):
+		return captureFailMessage, false
+	}
+}
+
 func (s *WindowService) pumpPCM(r io.Reader, session int, cancel context.CancelFunc) {
 	defer cancel()
 	br := bufio.NewReader(r)
 	for {
-		var lenBuf [4]byte
-		if _, err := io.ReadFull(br, lenBuf[:]); err != nil {
-			return
-		}
-		n := int(uint32(lenBuf[0]) | uint32(lenBuf[1])<<8 | uint32(lenBuf[2])<<16 | uint32(lenBuf[3])<<24)
-		if n <= 0 || n > 8*1024*1024 {
-			return
-		}
-		pcm := make([]byte, n)
-		if _, err := io.ReadFull(br, pcm); err != nil {
+		pcm, err := readPcmFrameFromBuf(br)
+		if err != nil {
 			return
 		}
 		s.mu.Lock()
@@ -126,9 +176,32 @@ func (s *WindowService) pumpPCM(r io.Reader, session int, cancel context.CancelF
 	}
 }
 
+func readPcmFrame(r io.Reader) ([]byte, error) {
+	return readPcmFrameFromBuf(bufio.NewReader(r))
+}
+
+func readPcmFrameFromBuf(br *bufio.Reader) ([]byte, error) {
+	var lenBuf [4]byte
+	if _, err := io.ReadFull(br, lenBuf[:]); err != nil {
+		return nil, err
+	}
+	n := int(uint32(lenBuf[0]) | uint32(lenBuf[1])<<8 | uint32(lenBuf[2])<<16 | uint32(lenBuf[3])<<24)
+	if n <= 0 || n > maxPcmFrameSizeBytes {
+		return nil, fmt.Errorf("invalid pcm frame size %d", n)
+	}
+	pcm := make([]byte, n)
+	if _, err := io.ReadFull(br, pcm); err != nil {
+		return nil, err
+	}
+	return pcm, nil
+}
+
 func windowHandleFromCaptureSourceID(sourceID string) (uintptr, bool) {
 	parts := strings.Split(sourceID, ":")
 	if len(parts) < 2 || parts[0] != "window" {
+		return 0, false
+	}
+	if parts[1] == "" || parts[1] == "0" {
 		return 0, false
 	}
 	hwnd, err := strconv.ParseUint(parts[1], 10, 64)
@@ -138,38 +211,92 @@ func windowHandleFromCaptureSourceID(sourceID string) (uintptr, bool) {
 	return uintptr(hwnd), true
 }
 
-func resolveWorkerScript() (string, error) {
-	roots := repoRoots()
-	for _, root := range roots {
-		p := filepath.Join(root, "desktop-wails", "scripts", "window-audio-worker.mjs")
-		if st, err := os.Stat(p); err == nil && !st.IsDir() {
-			return p, nil
-		}
-	}
-	return "", fmt.Errorf("window-audio-worker.mjs not found")
+type workerLayout struct {
+	script       string
+	cwd          string
+	nodeModules  string
 }
 
-func repoRoots() []string {
-	var out []string
-	if r := os.Getenv("MAKA_REPO_ROOT"); r != "" {
-		out = append(out, r)
+func resolveWorkerLayout() (workerLayout, error) {
+	if exe, err := os.Executable(); err == nil {
+		exeDir := filepath.Clean(filepath.Dir(exe))
+		script := filepath.Join(exeDir, "window-audio", "window-audio-worker.mjs")
+		modules := filepath.Join(exeDir, "window-audio", "node_modules")
+		if fileExists(script) && dirExists(filepath.Join(modules, "loopback-capture")) {
+			return workerLayout{script: script, cwd: exeDir, nodeModules: modules}, nil
+		}
+	}
+	for _, root := range candidateRepoRoots() {
+		root = filepath.Clean(root)
+		script := filepath.Join(root, "desktop-wails", "scripts", "window-audio-worker.mjs")
+		if fileExists(script) {
+			return workerLayout{
+				script:      script,
+				cwd:         root,
+				nodeModules: filepath.Join(root, "node_modules"),
+			}, nil
+		}
+	}
+	return workerLayout{}, fmt.Errorf("window-audio-worker.mjs not found")
+}
+
+func candidateRepoRoots() []string {
+	var candidates []string
+	if root := os.Getenv("MAKA_REPO_ROOT"); root != "" {
+		candidates = append(candidates, root)
 	}
 	if wd, err := os.Getwd(); err == nil {
-		out = append(out, wd, filepath.Join(wd, ".."), filepath.Join(wd, "..", ".."))
+		dir := filepath.Clean(wd)
+		for i := 0; i < 8; i++ {
+			candidates = append(candidates, dir)
+			dir = filepath.Clean(filepath.Join(dir, ".."))
+		}
+	}
+	if exe, err := os.Executable(); err == nil {
+		dir := filepath.Clean(filepath.Dir(exe))
+		for i := 0; i < 6; i++ {
+			candidates = append(candidates, dir)
+			dir = filepath.Clean(filepath.Join(dir, ".."))
+		}
+	}
+	seen := map[string]bool{}
+	var out []string
+	for _, root := range candidates {
+		root = filepath.Clean(root)
+		if seen[root] {
+			continue
+		}
+		seen[root] = true
+		out = append(out, root)
 	}
 	return out
 }
 
-func nodeBin() string {
-	if p, err := exec.LookPath("node"); err == nil {
-		return p
+func fileExists(path string) bool {
+	st, err := os.Stat(path)
+	return err == nil && !st.IsDir()
+}
+
+func dirExists(path string) bool {
+	st, err := os.Stat(path)
+	return err == nil && st.IsDir()
+}
+
+func resolveNodeBin() string {
+	if exe, err := os.Executable(); err == nil {
+		bundled := filepath.Join(filepath.Dir(exe), "node", "node.exe")
+		if fileExists(bundled) {
+			return bundled
+		}
+	}
+	for _, name := range []string{"node", "node.exe"} {
+		if p, err := exec.LookPath(name); err == nil {
+			return p
+		}
 	}
 	return "node"
 }
 
-func nodePathEnv(repoRoot string) string {
-	parts := []string{
-		filepath.Join(repoRoot, "node_modules"),
-	}
-	return "NODE_PATH=" + strings.Join(parts, string(os.PathListSeparator))
+func nodePathEnv(nodeModulesRoot string) string {
+	return "NODE_PATH=" + nodeModulesRoot
 }

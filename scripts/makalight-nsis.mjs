@@ -154,6 +154,10 @@ function main() {
   if (!existsSync(relay)) {
     fail(`relay not staged — run: node scripts/makalight-stage.mjs ${relative(root, binDir)}`)
   }
+  const windowWorker = join(binDir, 'window-audio', 'window-audio-worker.mjs')
+  if (!existsSync(windowWorker)) {
+    fail(`window-audio not staged — run: node scripts/makalight-stage.mjs ${relative(root, binDir)}`)
+  }
   if (!existsSync(nodeExe)) {
     if (process.env.CI) {
       fail('node.exe not staged — set MAKA_NODE_STAGE before makalight-stage.mjs (release workflow)')

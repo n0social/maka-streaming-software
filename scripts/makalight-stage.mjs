@@ -18,6 +18,8 @@ if (!existsSync(binDir)) {
 
 const relaySrc = join(root, 'relay')
 const relayDest = join(binDir, 'relay')
+
+const windowAudioPkgs = ['loopback-capture', 'bindings', 'file-uri-to-path']
 if (!existsSync(join(relaySrc, 'src', 'index.mjs'))) {
   console.error('relay missing — run npm run prepare:relay')
   process.exit(1)
@@ -56,12 +58,36 @@ writeStageManifest(binDir, version)
 
 console.log(`staged relay → ${relayDest}`)
 
+stageWindowAudio(binDir)
+
+console.log(`staged window-audio → ${join(binDir, 'window-audio')}`)
+
+function stageWindowAudio(binDir) {
+  const waDir = join(binDir, 'window-audio')
+  const nmDir = join(waDir, 'node_modules')
+  mkdirSync(nmDir, { recursive: true })
+  const workerSrc = join(root, 'desktop-wails', 'scripts', 'window-audio-worker.mjs')
+  if (!existsSync(workerSrc)) {
+    console.error('missing window-audio-worker.mjs')
+    process.exit(1)
+  }
+  cpSync(workerSrc, join(waDir, 'window-audio-worker.mjs'))
+  for (const pkg of windowAudioPkgs) {
+    const src = join(root, 'node_modules', pkg)
+    if (!existsSync(src)) {
+      console.error(`missing ${pkg} — run npm ci`)
+      process.exit(1)
+    }
+    cpSync(src, join(nmDir, pkg), { recursive: true, dereference: true })
+  }
+}
+
 function writeStageManifest(dir, productVersion) {
   const manifest = {
     product: 'MakaLight',
     version: productVersion,
     relay: '0.1.1',
-    layout: ['MakaLight.exe', 'relay/', 'node/node.exe (optional)'],
+    layout: ['MakaLight.exe', 'relay/', 'node/node.exe (optional)', 'window-audio/'],
   }
   const path = join(dir, 'makalight-bundle.json')
   writeFileSync(path, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8')

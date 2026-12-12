@@ -1,0 +1,28 @@
+name: MakaLight Go (Linux)
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - 'desktop-wails/**'
+      - '.github/workflows/makalight-go-linux.yml'
+  pull_request:
+    paths:
+      - 'desktop-wails/**'
+      - '.github/workflows/makalight-go-linux.yml'
+
+jobs:
+  go-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.23'
+          cache-dependency-path: desktop-wails/go.sum
+      - name: Window audio unit tests (non-Windows stub)
+        working-directory: desktop-wails
+        run: go test ./internal/audio/... -count=1 -v
+      - name: Full desktop-wails tests
+        working-directory: desktop-wails
+        run: go test ./... -count=1

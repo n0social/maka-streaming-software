@@ -30,10 +30,22 @@ process.on('SIGTERM', () => {
   process.exit(0)
 })
 
-cap.start(pid, (chunk) => {
-  const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)
-  const header = Buffer.alloc(4)
-  header.writeUInt32LE(buf.length, 0)
-  process.stdout.write(header)
-  process.stdout.write(buf)
-})
+try {
+  cap.start(pid, (chunk) => {
+    const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)
+    const header = Buffer.alloc(4)
+    header.writeUInt32LE(buf.length, 0)
+    process.stdout.write(header)
+    process.stdout.write(buf)
+  })
+  process.stderr.write('WINDOW_AUDIO_READY\n')
+} catch (err) {
+  const msg = err instanceof Error ? err.message : String(err)
+  process.stderr.write(`WINDOW_AUDIO_ERROR ${msg}\n`)
+  try {
+    cap.stop()
+  } catch {
+    /* start failed before capture was live */
+  }
+  process.exit(3)
+}
