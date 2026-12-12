@@ -3,10 +3,11 @@
 package relay
 
 import (
-	"os/exec"
 	"regexp"
 	"strconv"
 	"strings"
+
+	"github.com/n0social/maka-streaming-software/desktop-wails/internal/winproc"
 )
 
 // OrphanRelayReport mirrors Electron detectOrphanRelayProcesses (relay.ts).
@@ -62,7 +63,7 @@ func DetectOrphanRelayProcesses(ownedPid int) OrphanRelayReport {
 }
 
 func tasklistPids(image string) []int {
-	out, err := exec.Command("tasklist", "/FI", "IMAGENAME eq "+image, "/FO", "CSV", "/NH").
+	out, err := winproc.Command("tasklist", "/FI", "IMAGENAME eq "+image, "/FO", "CSV", "/NH").
 		CombinedOutput()
 	if err != nil {
 		return nil
@@ -86,7 +87,7 @@ func tasklistPids(image string) []int {
 func listenerPIDOnPort(port int) int {
 	script := `$c = Get-NetTCPConnection -LocalPort ` + itoa(port) +
 		` -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1; if ($c) { $c.OwningProcess }`
-	out, err := exec.Command("powershell.exe", "-NoProfile", "-Command", script).CombinedOutput()
+	out, err := winproc.Command("powershell.exe", "-NoProfile", "-Command", script).CombinedOutput()
 	if err != nil {
 		return 0
 	}

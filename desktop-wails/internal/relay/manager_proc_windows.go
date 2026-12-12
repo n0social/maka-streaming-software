@@ -4,14 +4,10 @@ package relay
 
 import (
 	"os/exec"
-	"syscall"
 
-	"golang.org/x/sys/windows"
+	"github.com/n0social/maka-streaming-software/desktop-wails/internal/winproc"
 )
 
 func configureRelayChildProcess(cmd *exec.Cmd) {
-	cmd.SysProcAttr = &syscall.SysProcAttr{
-		HideWindow:    true,
-		CreationFlags: windows.CREATE_NO_WINDOW,
-	}
+	winproc.ApplyNoWindow(cmd)
 }
