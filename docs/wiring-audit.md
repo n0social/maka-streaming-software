@@ -24,7 +24,7 @@ Living checklist of renderer ↔ relay ↔ capture wiring for the studio redesig
 
 **Remaining gaps**
 
-- Active scene not persisted (`activeSceneTemplateId` defaults to `gaming-cam` on launch).
+- ~~Active scene not persisted~~ — `activeScene` in `settings.json`; renderer hydrates on `getSettings()`.
 - `selectScene()` clears `activeOverlayPresetId` (always “follow scene layout” after picking a scene).
 - Chat / notifications slots are layout placeholders only (no live feed).
 - Full-mask scene images are full-frame assets; chat regions are separate compositor sources (no punched mask in the image file).

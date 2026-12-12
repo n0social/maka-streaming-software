@@ -18,6 +18,9 @@ func TestOnboardingSettingsRoundTrip(t *testing.T) {
 	if got["onboardingComplete"] != false {
 		t.Fatalf("default %+v", got["onboardingComplete"])
 	}
+	if got["activeScene"] != "gaming-cam" {
+		t.Fatalf("default activeScene %+v", got["activeScene"])
+	}
 
 	out, err := s.Set(map[string]any{
 		"onboardingComplete": true,

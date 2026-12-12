@@ -36,6 +36,7 @@ var DefaultSettings = map[string]any{
 	"setupWizardComplete":                   false,
 	"sceneImages":                           map[string]any{},
 	"customScenes":                          []any{},
+	"activeScene":                           "gaming-cam",
 	"streamDestinations":                    defaultStreamDestinations(),
 	"backupRtmpUrl":                         "",
 	"backupRtmpKey":                         "",

@@ -3133,6 +3133,16 @@ body:not([data-mode='settings']) .settings-view {
   padding: 0;
   font: inherit;
 }
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stream-title-input::placeholder,
+.stream-category-input::placeholder {
+  color: #6b6256;
+  opacity: 1;
+}
 
 .stream-title-input {
   font-weight: 700;

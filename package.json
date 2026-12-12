@@ -94,7 +94,8 @@
     "test:live-retry": "node scripts/live-retry.test.mjs",
     "verify:site-seo": "node scripts/verify-site-seo.mjs",
     "test:studio-ui": "node scripts/studio-wiring-ui.mjs",
-    "dev:studio": "electron-vite dev"
+    "dev:studio": "electron-vite dev",
+    "test:makalight-functionality-port": "node scripts/makalight-functionality-port.test.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.15.29",

@@ -15,6 +15,7 @@ import {
   normalizeEncodeProfileId,
   type EncodeProfileId,
 } from '../shared/stream-encode-profiles'
+import { coerceActiveScene, DEFAULT_ACTIVE_SCENE } from '../shared/active-scene'
 import {
   coerceCustomScenes,
   defaultCustomSceneName,
@@ -199,8 +200,8 @@ const programAlertAmount = document.getElementById('program-alert-amount')!
 const programAlertMessage = document.getElementById('program-alert-message')!
 const streamThumb = document.getElementById('stream-thumb') as HTMLElement
 const streamThumbImg = document.getElementById('stream-thumb-img') as HTMLImageElement
-const streamTitleText = document.getElementById('stream-title-text')!
-const streamCategoryText = document.getElementById('stream-category-text')!
+const streamTitleText = document.getElementById('stream-title-text') as HTMLInputElement
+const streamCategoryText = document.getElementById('stream-category-text') as HTMLInputElement
 const streamLivePill = document.getElementById('stream-live-pill') as HTMLElement | null
 const streamViewers = document.getElementById('stream-viewers') as HTMLElement | null
 const streamDuration = document.getElementById('stream-duration') as HTMLElement | null
@@ -357,7 +358,7 @@ const layerEnabled = {
 /** Chat picker selection: off, placeholder panel, or a Search tab / pinned preset id. */
 let activeChatSourceId: 'off' | 'placeholder' | string = 'off'
 
-let activeSceneTemplateId = 'gaming-cam'
+let activeSceneTemplateId = DEFAULT_ACTIVE_SCENE
 const sceneImagePaths: Partial<Record<string, string>> = {}
 const sceneImageDataUrlCache = new Map<string, string>()
 let sceneImageMenuTargetId: string | null = null
@@ -3886,9 +3887,7 @@ void window.maka.getSettings().then((s) => {
   }
   renderCustomSceneRows()
   syncAddSceneButtons()
-  syncSceneImagePanel()
-  syncSceneProgramPresentation()
-  refreshProgramPreviewLayout()
+  void selectScene(coerceActiveScene(s.activeScene, customScenes), { persist: false })
   if (s.preferredMicDeviceId) {
     micSelect.dataset.preferredMic = s.preferredMicDeviceId
   }
@@ -4232,6 +4231,8 @@ function isMakaLightShell(): boolean {
 function enterStudioFromIntro(): void {
   appIntro.hidden = true
   delete document.body.dataset.intro
+  // MakaLight skips the intro splash — don't auto-block the studio with the onboarding overlay.
+  if (isMakaLightShell()) return
   void window.maka.getSettings().then((s) => {
     if (s.onboardingComplete) return
     window.setTimeout(() => onboardingTour.start(), 200)
@@ -4412,7 +4413,10 @@ async function chooseSceneImage(sceneId: string): Promise<void> {
 }
 
 // Scene selection handler
-async function selectScene(sceneTemplate: string): Promise<void> {
+async function selectScene(
+  sceneTemplate: string,
+  opts?: { persist?: boolean },
+): Promise<void> {
   activeSceneTemplateId = sceneTemplate
   highlightSceneSelection(sceneTemplate)
   syncOverlaySourceRow()
@@ -4431,6 +4435,9 @@ async function selectScene(sceneTemplate: string): Promise<void> {
   syncLayerTracks()
   syncSceneProgramPresentation()
   refreshProgramPreviewLayout()
+  if (opts?.persist !== false) {
+    void window.maka.setSettings({ activeScene: sceneTemplate })
+  }
   if (isSessionLive()) {
     await pushSceneLayout().catch(() => undefined)
   }
@@ -4705,25 +4712,29 @@ studioScenesList.addEventListener(
   true,
 )
 
-sceneImageMenuPick.addEventListener('click', () => {
-  sceneImageMenuDialog.close()
-  const target = sceneImageMenuTargetId
-  if (!target) return
-  void chooseSceneImage(target)
+if (sceneImageMenuPick && sceneImageMenuDialog) {
+  sceneImageMenuPick.addEventListener('click', () => {
+    sceneImageMenuDialog.close()
+    const target = sceneImageMenuTargetId
+    if (!target) return
+    void chooseSceneImage(target)
+  })
+}
+
+if (sceneImageMenuClear && sceneImageMenuDialog) {
+  sceneImageMenuClear.addEventListener('click', () => {
+    sceneImageMenuDialog.close()
+    const target = sceneImageMenuTargetId
+    if (!target) return
+    void persistSceneImage(target, null)
+  })
+}
+
+sceneImageMenuCancel?.addEventListener('click', () => {
+  sceneImageMenuDialog?.close()
 })
 
-sceneImageMenuClear.addEventListener('click', () => {
-  sceneImageMenuDialog.close()
-  const target = sceneImageMenuTargetId
-  if (!target) return
-  void persistSceneImage(target, null)
-})
-
-sceneImageMenuCancel.addEventListener('click', () => {
-  sceneImageMenuDialog.close()
-})
-
-sceneImageMenuDialog.addEventListener('click', (event) => {
+sceneImageMenuDialog?.addEventListener('click', (event) => {
   const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-intermission-min]')
   if (!button) return
   const minutes = Number(button.dataset.intermissionMin)
@@ -4731,25 +4742,25 @@ sceneImageMenuDialog.addEventListener('click', (event) => {
   startIntermissionTimer(minutes)
 })
 
-sceneMenuTimerStop.addEventListener('click', () => {
-  sceneImageMenuDialog.close()
+sceneMenuTimerStop?.addEventListener('click', () => {
+  sceneImageMenuDialog?.close()
   stopIntermissionTimer()
   void selectScene('intermission')
 })
 
-sceneImageMenuDelete.addEventListener('click', () => {
-  sceneImageMenuDialog.close()
+sceneImageMenuDelete?.addEventListener('click', () => {
+  sceneImageMenuDialog?.close()
   const target = sceneImageMenuTargetId
   if (!target) return
   void deleteCustomScene(target)
 })
 
-btnSceneImagePick.addEventListener('click', () => {
+btnSceneImagePick?.addEventListener('click', () => {
   if (!sceneSupportsImageUpload(activeSceneTemplateId)) return
   void chooseSceneImage(activeSceneTemplateId)
 })
 
-btnSceneImageClear.addEventListener('click', () => {
+btnSceneImageClear?.addEventListener('click', () => {
   if (!sceneSupportsImageUpload(activeSceneTemplateId)) return
   void persistSceneImage(activeSceneTemplateId, null)
 })
@@ -5256,15 +5267,31 @@ function formatStreamDuration(ms: number): string {
   return `${m}:${String(s).padStart(2, '0')}`
 }
 
+function readStreamMetaFromSidebarInputs(): void {
+  relayStudioSettings = {
+    ...relayStudioSettings,
+    streamTitle: sanitizeStreamTitle(streamTitleText.value),
+    streamCategory: sanitizeStreamCategory(streamCategoryText.value),
+  }
+}
+
 function syncStreamInfoFields(): void {
   const titleField = readmeHeroStreamTitle(relayStudioSettings.streamTitle)
   const categoryField = readmeHeroStreamCategory(relayStudioSettings.streamCategory)
-  streamTitleText.textContent = titleField.text
+
+  if (document.activeElement !== streamTitleText) {
+    streamTitleText.value = relayStudioSettings.streamTitle
+  }
+  if (document.activeElement !== streamCategoryText) {
+    streamCategoryText.value = relayStudioSettings.streamCategory
+  }
+  streamTitleText.placeholder = README_HERO_STREAM_INFO.title
+  streamCategoryText.placeholder = README_HERO_STREAM_INFO.category
   streamTitleText.dataset.placeholder = titleField.placeholder ? '1' : '0'
-  streamCategoryText.textContent = categoryField.text
   streamCategoryText.dataset.placeholder = categoryField.placeholder ? '1' : '0'
 
-  const game = categoryField.text
+  const game =
+    categoryField.placeholder ? README_HERO_STREAM_INFO.category : categoryField.text
   const image =
     gameArtByName.get(game.toLowerCase()) ??
     (categoryField.placeholder ? README_HERO_STREAM_INFO.thumbImage : '')
@@ -5279,6 +5306,60 @@ function syncStreamInfoFields(): void {
     streamThumbImg.alt = ''
     streamThumb.dataset.placeholder = '0'
   }
+}
+
+let streamInfoPersistTimer: ReturnType<typeof setTimeout> | null = null
+
+function scheduleStreamInfoPersist(): void {
+  readStreamMetaFromSidebarInputs()
+  syncStreamInfoFields()
+  if (streamInfoPersistTimer) clearTimeout(streamInfoPersistTimer)
+  streamInfoPersistTimer = setTimeout(() => {
+    streamInfoPersistTimer = null
+    void commitStreamInfoEdits()
+  }, 350)
+}
+
+async function commitStreamInfoEdits(): Promise<void> {
+  readStreamMetaFromSidebarInputs()
+  syncStreamInfoFields()
+  await window.maka.setSettings({
+    streamTitle: relayStudioSettings.streamTitle,
+    streamCategory: relayStudioSettings.streamCategory,
+    streamDescription: relayStudioSettings.streamDescription,
+    streamChannel,
+    streamTwitchChatLink,
+    streamYoutubeChatLink,
+    streamIncludeChat,
+  })
+  await repostRelayConfigIfLive()
+  if (sessionLiveIntent || isSessionLive()) {
+    try {
+      await window.maka.publishPlatformMetadata()
+    } catch {
+      /* platform tokens optional */
+    }
+  }
+}
+
+function bindStreamInfoEditors(): void {
+  const onEdit = () => scheduleStreamInfoPersist()
+  streamTitleText.addEventListener('input', onEdit)
+  streamCategoryText.addEventListener('input', onEdit)
+  streamTitleText.addEventListener('change', () => {
+    if (streamInfoPersistTimer) {
+      clearTimeout(streamInfoPersistTimer)
+      streamInfoPersistTimer = null
+    }
+    void commitStreamInfoEdits()
+  })
+  streamCategoryText.addEventListener('change', () => {
+    if (streamInfoPersistTimer) {
+      clearTimeout(streamInfoPersistTimer)
+      streamInfoPersistTimer = null
+    }
+    void commitStreamInfoEdits()
+  })
 }
 
 async function loadGameArt(): Promise<void> {
@@ -5307,6 +5388,7 @@ function applyRelayStudioSettingsFromAppSettings(s: { streamTitle?: string; stre
   syncPlatformAlerts()
 }
 async function persistStreamMetaFromInputs(): Promise<void> {
+  readStreamMetaFromSidebarInputs()
   await window.maka.setSettings({
     streamTitle: relayStudioSettings.streamTitle,
     streamCategory: relayStudioSettings.streamCategory,
@@ -5590,6 +5672,7 @@ setInterval(() => {
 }, 500)
 
 void loadGameArt()
+bindStreamInfoEditors()
 
 // Initialize stream info
 highlightSceneSelection(activeSceneTemplateId)
