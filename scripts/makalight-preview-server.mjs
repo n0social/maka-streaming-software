@@ -30,8 +30,20 @@ window.go = { main: { App: {
     onboardingComplete: false, setupWizardComplete: false,
     streamDestinations: { twitch: { enabled: false, key: '' }, youtube: { enabled: false, key: '' }, custom: { enabled: false, url: '', key: '' } },
   }),
-  GetMode: () => 'studio',
+  GetMode: () => (document.body?.dataset?.mode || 'studio'),
   GetWorkspaceMode: () => 'studio',
+  SetMode: (mode) => {
+    if (typeof document !== 'undefined' && document.body) {
+      document.body.dataset.mode = mode === 'settings' ? 'settings' : 'studio'
+    }
+    return mode
+  },
+  ExitSettingsMode: () => {
+    if (typeof document !== 'undefined' && document.body) {
+      document.body.dataset.mode = 'studio'
+    }
+    return null
+  },
   ListCaptureSources: () => [],
   BrowserTabs: () => [],
   BrowserState: () => ({ url: '', title: '', canGoBack: false, canGoForward: false }),

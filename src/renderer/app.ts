@@ -3558,6 +3558,11 @@ const settingsView = initSettingsView(window.maka, {
   },
 })
 
+const btnHelp = document.getElementById('btn-help') as HTMLButtonElement | null
+btnHelp?.addEventListener('click', () => {
+  void window.maka.openHome()
+})
+
 btnSettings.addEventListener('click', () => {
   if (currentMode === 'settings') {
     void window.maka.exitSettingsMode()
@@ -4200,7 +4205,10 @@ window.maka.onUpdateStatus(renderUpdateBanner)
 
 
 const appIntro = document.getElementById('app-intro') as HTMLElement
-document.body.dataset.intro = '1'
+
+function isMakaLightShell(): boolean {
+  return Boolean((window as unknown as { go?: { main?: { App?: unknown } } }).go?.main?.App)
+}
 
 function enterStudioFromIntro(): void {
   appIntro.hidden = true
@@ -4209,6 +4217,12 @@ function enterStudioFromIntro(): void {
     if (s.onboardingComplete) return
     window.setTimeout(() => onboardingTour.start(), 200)
   })
+}
+
+if (isMakaLightShell()) {
+  enterStudioFromIntro()
+} else {
+  document.body.dataset.intro = '1'
 }
 
 document.getElementById('app-intro-stream')!.addEventListener('click', () => {
