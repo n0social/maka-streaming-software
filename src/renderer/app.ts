@@ -86,6 +86,8 @@ import {
 import { createProgramOutputCompositor } from './program-output-compositor'
 import { createProgramVirtualCamera } from './program-virtual-camera'
 import type { VcamCapability } from '../shared/virtual-camera'
+import { normalizeStudioPortFlags } from '../shared/studio-port-flags'
+import { applyStudioPortFlags } from './studio-stub-ui'
 import {
   authHeaders,
   defaultSceneLayout,
@@ -4056,23 +4058,34 @@ void refreshAvDevices().then(() => {
 })
 void renderAddonPanels()
 
-initPhoneTracks(window.maka)
-subscribePhoneTracks((snap) => {
-  const hasVideo = phoneHasVideoTrack(snap)
-  const hasAudio = phoneHasAudioTrack(snap)
+function initPhoneTrackBridge(): void {
+  initPhoneTracks(window.maka)
+  subscribePhoneTracks((snap) => {
+    const hasVideo = phoneHasVideoTrack(snap)
+    const hasAudio = phoneHasAudioTrack(snap)
 
-  if (hasVideo && !phoneVideoWasLive) void handlePhoneVideoAvailable()
-  else if (!hasVideo && phoneVideoWasLive) void handlePhoneVideoLost()
+    if (hasVideo && !phoneVideoWasLive) void handlePhoneVideoAvailable()
+    else if (!hasVideo && phoneVideoWasLive) void handlePhoneVideoLost()
 
-  if (hasAudio && !phoneAudioWasLive) void handlePhoneAudioAvailable()
-  else if (!hasAudio && phoneAudioWasLive) void handlePhoneAudioLost()
+    if (hasAudio && !phoneAudioWasLive) void handlePhoneAudioAvailable()
+    else if (!hasAudio && phoneAudioWasLive) void handlePhoneAudioLost()
 
-  if (hasVideo || hasAudio) {
-    void refreshAvDevices({ video: hasVideo, audio: hasAudio })
-  }
+    if (hasVideo || hasAudio) {
+      void refreshAvDevices({ video: hasVideo, audio: hasAudio })
+    }
 
-  phoneVideoWasLive = hasVideo
-  phoneAudioWasLive = hasAudio
+    phoneVideoWasLive = hasVideo
+    phoneAudioWasLive = hasAudio
+  })
+}
+
+const studioPortFlagsReady = window.maka
+  .getStudioPortFlags()
+  .then((raw) => normalizeStudioPortFlags(raw))
+
+void studioPortFlagsReady.then((flags) => {
+  applyStudioPortFlags(flags)
+  if (flags.phonePair) initPhoneTrackBridge()
 })
 
 window.maka.onAddonStudioToast((message) => {
@@ -5070,7 +5083,9 @@ async function ensureVcamCapability(): Promise<VcamCapability> {
 }
 
 function openVcamInfoDialog(): void {
-  void ensureVcamCapability().then(() => {
+  void studioPortFlagsReady.then((flags) => {
+  if (flags.virtualCamera) void ensureVcamCapability()
+}).then(() => {
     setVcamInfoStatus('', '')
     vcamUnavailableDialog?.showModal()
   })

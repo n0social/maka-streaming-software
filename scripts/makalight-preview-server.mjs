@@ -33,6 +33,23 @@ window.go = { main: { App: {
   GetMode: () => 'studio',
   GetWorkspaceMode: () => 'studio',
   ListCaptureSources: () => [],
+  GetStudioPortFlags: () => ({
+    virtualCamera: false,
+    phonePair: false,
+    autoUpdate: false,
+    minimizeToTrayWhileLive: false,
+  }),
+  GetPhonePair: () => ({ status: 'waiting', pairUrl: null, lanAddress: null, port: 38474 }),
+  GetVcamCapability: () => ({
+    canOutputToDevice: false,
+    previewOnly: false,
+    platform: 'linux',
+    limitationMessage: 'Virtual camera is not available in Maka Studio Light yet.',
+    recommendedFallback: null,
+    mirrorWindow: false,
+    devicePath: null,
+  }),
+  GetUpdateStatus: () => ({ state: 'idle' }),
   BrowserTabs: () => [],
   BrowserState: () => ({ url: '', title: '', canGoBack: false, canGoForward: false }),
 }}};

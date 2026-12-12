@@ -14,6 +14,7 @@
     "src/main/**/*",
     "src/preload/**/*",
     "src/shared/phone-ice-servers.ts",
+    "src/shared/studio-port-flags.ts",
     "scripts/**/*"
   ],
   "exclude": ["scripts/studio-wiring.test.ts"]

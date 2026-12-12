@@ -1981,6 +1981,42 @@ function createProgramVirtualCamera(deps) {
     }
   };
 }
+function normalizeStudioPortFlags(raw) {
+  const o = raw && typeof raw === "object" ? raw : {};
+  const bool = (key, fallback) => typeof o[key] === "boolean" ? o[key] : fallback;
+  return {
+    virtualCamera: bool("virtualCamera", true),
+    phonePair: bool("phonePair", true),
+    autoUpdate: bool("autoUpdate", true),
+    minimizeToTrayWhileLive: bool("minimizeToTrayWhileLive", true)
+  };
+}
+function hideElement(el) {
+  if (!el) return;
+  el.hidden = true;
+  el.setAttribute("aria-hidden", "true");
+}
+function hideCheckboxRow(inputId) {
+  const input = document.getElementById(inputId);
+  const label = input?.closest("label.check");
+  hideElement(label instanceof HTMLElement ? label : null);
+}
+function applyStudioPortFlags(flags) {
+  if (!flags.virtualCamera) {
+    hideElement(document.getElementById("btn-start-vcam"));
+    hideElement(document.getElementById("stat-vcam"));
+    hideElement(document.getElementById("vcam-unavailable-dialog"));
+  }
+  if (!flags.minimizeToTrayWhileLive) {
+    hideCheckboxRow("set-tray-live");
+  }
+  if (!flags.autoUpdate) {
+    hideCheckboxRow("set-auto-update");
+    hideElement(document.getElementById("btn-check-updates"));
+    hideElement(document.getElementById("update-banner"));
+    document.body.classList.remove("update-banner-visible");
+  }
+}
 const MAX_LIVE_RETRY_ATTEMPTS = 30;
 const LIVE_RETRY_BASE_MS = 1e3;
 const LIVE_RETRY_MAX_MS = 15e3;
@@ -6859,19 +6895,26 @@ void refreshAvDevices().then(() => {
   showWebcamOfflineIdle();
 });
 void renderAddonPanels();
-initPhoneTracks(window.maka);
-subscribePhoneTracks((snap) => {
-  const hasVideo = phoneHasVideoTrack(snap);
-  const hasAudio = phoneHasAudioTrack(snap);
-  if (hasVideo && !phoneVideoWasLive) void handlePhoneVideoAvailable();
-  else if (!hasVideo && phoneVideoWasLive) void handlePhoneVideoLost();
-  if (hasAudio && !phoneAudioWasLive) void handlePhoneAudioAvailable();
-  else if (!hasAudio && phoneAudioWasLive) void handlePhoneAudioLost();
-  if (hasVideo || hasAudio) {
-    void refreshAvDevices({ video: hasVideo, audio: hasAudio });
-  }
-  phoneVideoWasLive = hasVideo;
-  phoneAudioWasLive = hasAudio;
+function initPhoneTrackBridge() {
+  initPhoneTracks(window.maka);
+  subscribePhoneTracks((snap) => {
+    const hasVideo = phoneHasVideoTrack(snap);
+    const hasAudio = phoneHasAudioTrack(snap);
+    if (hasVideo && !phoneVideoWasLive) void handlePhoneVideoAvailable();
+    else if (!hasVideo && phoneVideoWasLive) void handlePhoneVideoLost();
+    if (hasAudio && !phoneAudioWasLive) void handlePhoneAudioAvailable();
+    else if (!hasAudio && phoneAudioWasLive) void handlePhoneAudioLost();
+    if (hasVideo || hasAudio) {
+      void refreshAvDevices({ video: hasVideo, audio: hasAudio });
+    }
+    phoneVideoWasLive = hasVideo;
+    phoneAudioWasLive = hasAudio;
+  });
+}
+const studioPortFlagsReady = window.maka.getStudioPortFlags().then((raw) => normalizeStudioPortFlags(raw));
+void studioPortFlagsReady.then((flags) => {
+  applyStudioPortFlags(flags);
+  if (flags.phonePair) initPhoneTrackBridge();
 });
 window.maka.onAddonStudioToast((message) => {
   setDestError(null);
@@ -7726,7 +7769,9 @@ async function ensureVcamCapability() {
   return cap;
 }
 function openVcamInfoDialog() {
-  void ensureVcamCapability().then(() => {
+  void studioPortFlagsReady.then((flags) => {
+    if (flags.virtualCamera) void ensureVcamCapability();
+  }).then(() => {
     setVcamInfoStatus("", "");
     vcamUnavailableDialog?.showModal();
   });

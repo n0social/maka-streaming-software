@@ -200,6 +200,7 @@ export type MakaBridge = {
   exitSettingsMode: () => Promise<AppMode>
   onMode: (cb: (mode: AppMode) => void) => () => void
   getVersionInfo: () => Promise<AppVersionInfo>
+  getStudioPortFlags: () => Promise<import('../shared/studio-port-flags').StudioPortFlags>
   getVcamCapability: () => Promise<VcamCapability>
   openVcamOutput: () => Promise<{ devicePath: string | null }>
   closeVcamOutput: () => Promise<void>
@@ -344,6 +345,7 @@ const api: MakaBridge = {
   setMode: (mode) => ipcRenderer.invoke('app:set-mode', mode),
   exitSettingsMode: () => ipcRenderer.invoke('app:exit-settings'),
   getVersionInfo: () => ipcRenderer.invoke('app:get-version-info'),
+  getStudioPortFlags: () => ipcRenderer.invoke('app:studio-port-flags'),
   getVcamCapability: () => ipcRenderer.invoke('vcam:get-capability'),
   openVcamOutput: () => ipcRenderer.invoke('vcam:output-open'),
   closeVcamOutput: () => ipcRenderer.invoke('vcam:output-close'),

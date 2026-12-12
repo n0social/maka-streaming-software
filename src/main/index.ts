@@ -692,6 +692,12 @@ function registerIpc(): void {
     relayVersion: relay.getSnapshot().health?.version ?? null,
     platform: process.platform,
   }))
+  ipcMain.handle('app:studio-port-flags', () => ({
+    virtualCamera: true,
+    phonePair: true,
+    autoUpdate: true,
+    minimizeToTrayWhileLive: true,
+  }))
   ipcMain.handle('vcam:get-capability', (event) => {
     if (!studioOk(event)) return getVirtualCameraCapability()
     return getVirtualCameraCapability()

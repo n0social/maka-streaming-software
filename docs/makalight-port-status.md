@@ -251,7 +251,7 @@ Electron exposes **~85** `ipcMain.handle` routes in `src/main/index.ts` (include
 5. **Addon marketplace + install + runtime** — stubs; baseline Electron also hides UI  
 6. **Auto-update (`app:update-*`)** — stubs  
 7. **Phone pair WebRTC (`phone-pair:*`)** — stubs  
-8. **Virtual camera pipeline (`vcam:*`)** — stubs (UI button visible)  
+8. **Virtual camera pipeline (`vcam:*`)** — stubs; **UI hidden** via `GetStudioPortFlags` on MakaLight  
 9. ~~**`system:list-gpu-options`**~~ — `internal/gpu` (PR gpu-options; Windows laptop validation)  
 10. ~~**`app:prepare-quit` cooperative teardown**~~ — merged PR #94 (`app_lifecycle.go`)  
 11. ~~**Committed / embedded dist stub guard**~~ — `scripts/verify-makalight-dist.mjs` (PR dist-ci)
