@@ -172,7 +172,7 @@ Open branch `cursor/hide-addon-marketplace-c0c7` points at the same commit (`342
 | --- | --- | --- | --- |
 | `phone-pair:*` + WebRTC signaling | LAN server in addon runtime | Stubs; no events | **Not ported** |
 | `vcam:*` + frame pipe | Virtual camera path | Stubs | **Not ported** |
-| `system:list-gpu-options` | DXGI/vendor list | `[]` stub | **Not ported** |
+| `system:list-gpu-options` | Win32_VideoController (CIM) | `internal/gpu` (Win32 CIM on Windows; default+integrated elsewhere) | **Working** (laptop confirms adapter names) |
 | Renderer “Virtual Camera” button | Calls bridge | Calls stub | **Not working** (UI present, backend missing) |
 
 ### 11. Lifecycle / quit handshake
@@ -203,7 +203,7 @@ Full key list: **75** methods on `MakaBridge` (+ 1 Wails-only listener). Every k
 | Implementation bucket | Count (approx.) | Examples |
 | --- | --- | --- |
 | **Go implemented** | ~35 | Relay, settings, capture, window audio, recording, platform, diagnostics, shell |
-| **Go stub** (`app_stubs.go`) | ~40 | Browser, addons, updates, phone, vcam, GPU, browse capture, quit ack |
+| **Go stub** (`app_stubs.go`) | ~39 | Browser, addons, updates, phone, vcam, browse capture |
 | **Events emitted** | 6 channels | `relay:update`, `app:mode`, `window-audio:pcm`, `diagnostics:event`, `shell:stream` |
 
 Electron exposes **~85** `ipcMain.handle` routes in `src/main/index.ts` (includes `addon-runtime:*`, `layout:metrics`, legacy `phone-pair` aliases). MakaLight does not need 1:1 **channel names**—only **bridge** parity, which is verified by script.
@@ -221,7 +221,7 @@ Electron exposes **~85** `ipcMain.handle` routes in `src/main/index.ts` (include
 | **P1** | ~~**`onPrepareQuit` WHIP teardown**~~ | Merged PR #94 |
 | ~~**Release dist integrity (CI)**~~ | `verify:makalight-dist` in CI + `makalight:debug` (PR dist-ci) |
 | ~~**`diagnostics:verify` orphan / port 38473**~~ | `DetectOrphanRelayProcesses` in Go (PR dist-ci) |
-| **P1** | **`listGpuOptions`** | Settings video tab empty on MakaLight |
+| ~~**P1 `listGpuOptions`**~~ | PR gpu-options — `ListGpuOptions` / Win32 CIM parity |
 | **P2** | **Auto-update** | Electron has `electron-updater`; MakaLight manual install today |
 | **P2** | **Phone / vcam** | Optional; marketplace-gated on Electron roadmap |
 | **P2** | **Addon host** | Only when marketplace UI uncomments |
@@ -252,7 +252,7 @@ Electron exposes **~85** `ipcMain.handle` routes in `src/main/index.ts` (include
 6. **Auto-update (`app:update-*`)** — stubs  
 7. **Phone pair WebRTC (`phone-pair:*`)** — stubs  
 8. **Virtual camera pipeline (`vcam:*`)** — stubs (UI button visible)  
-9. **`system:list-gpu-options`** — empty stub  
+9. ~~**`system:list-gpu-options`**~~ — `internal/gpu` (PR gpu-options; Windows laptop validation)  
 10. ~~**`app:prepare-quit` cooperative teardown**~~ — merged PR #94 (`app_lifecycle.go`)  
 11. ~~**Committed / embedded dist stub guard**~~ — `scripts/verify-makalight-dist.mjs` (PR dist-ci)
 

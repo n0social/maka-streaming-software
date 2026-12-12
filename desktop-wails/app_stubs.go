@@ -20,7 +20,6 @@ func (a *App) GetVcamCapability() map[string]any          { return map[string]an
 func (a *App) OpenVcamOutput()                              {}
 func (a *App) CloseVcamOutput()                             {}
 func (a *App) PushVcamFrame(dataUrl string)               {}
-func (a *App) ListGpuOptions() []any                        { return []any{} }
 func (a *App) ListAddonPanels() []any                       { return []any{} }
 func (a *App) ListMarketplace() []any                       { return []any{} }
 func (a *App) RefreshMarketplace()                        {}
