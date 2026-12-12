@@ -1,4 +1,4 @@
-# Maka — lightweight video game streaming platform
+# Maka Studio — lightweight video game streaming platform
 
 **Official v2.8.3 — cloud streaming for streamers on Windows.** Maka is free streaming software built for **cloud gamers** and **PVP / competitive live streams**: capture play from **NVIDIA GeForce NOW**, **Xbox Cloud Gaming**, **Shadow PC**, and **Cloud Moon**, then go live to **Twitch**, **YouTube**, or custom RTMP with the bundled open **MAKA.relay** — less overhead than wiring up a full OBS stack first.
 
