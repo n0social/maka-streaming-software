@@ -7993,6 +7993,55 @@ function syncStreamInfoFields() {
     streamThumb.dataset.placeholder = "0";
   }
 }
+let streamInfoPersistTimer = null;
+function scheduleStreamInfoPersist() {
+  readStreamMetaFromSidebarInputs();
+  syncStreamInfoFields();
+  if (streamInfoPersistTimer) clearTimeout(streamInfoPersistTimer);
+  streamInfoPersistTimer = setTimeout(() => {
+    streamInfoPersistTimer = null;
+    void commitStreamInfoEdits();
+  }, 350);
+}
+async function commitStreamInfoEdits() {
+  readStreamMetaFromSidebarInputs();
+  syncStreamInfoFields();
+  await window.maka.setSettings({
+    streamTitle: relayStudioSettings.streamTitle,
+    streamCategory: relayStudioSettings.streamCategory,
+    streamDescription: relayStudioSettings.streamDescription,
+    streamChannel,
+    streamTwitchChatLink,
+    streamYoutubeChatLink,
+    streamIncludeChat
+  });
+  await repostRelayConfigIfLive();
+  if (sessionLiveIntent || isSessionLive()) {
+    try {
+      await window.maka.publishPlatformMetadata();
+    } catch {
+    }
+  }
+}
+function bindStreamInfoEditors() {
+  const onEdit = () => scheduleStreamInfoPersist();
+  streamTitleText.addEventListener("input", onEdit);
+  streamCategoryText.addEventListener("input", onEdit);
+  streamTitleText.addEventListener("change", () => {
+    if (streamInfoPersistTimer) {
+      clearTimeout(streamInfoPersistTimer);
+      streamInfoPersistTimer = null;
+    }
+    void commitStreamInfoEdits();
+  });
+  streamCategoryText.addEventListener("change", () => {
+    if (streamInfoPersistTimer) {
+      clearTimeout(streamInfoPersistTimer);
+      streamInfoPersistTimer = null;
+    }
+    void commitStreamInfoEdits();
+  });
+}
 async function loadGameArt() {
   try {
     const response = await fetch(new URL("data/game-catalogue.json", window.location.href).toString());
@@ -8273,6 +8322,7 @@ setInterval(() => {
   updateProgramStats(lastRelaySnapshot);
 }, 500);
 void loadGameArt();
+bindStreamInfoEditors();
 highlightSceneSelection(activeSceneTemplateId);
 syncChatSourceRow();
 syncSceneProgramPresentation();

@@ -5666,6 +5666,7 @@ setInterval(() => {
 }, 500)
 
 void loadGameArt()
+bindStreamInfoEditors()
 
 // Initialize stream info
 highlightSceneSelection(activeSceneTemplateId)
