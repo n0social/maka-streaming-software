@@ -110,7 +110,7 @@ Open branch `cursor/hide-addon-marketplace-c0c7` points at the same commit (`342
 | --- | --- | --- | --- |
 | `settings:get` / `set` | `settings-store` | `internal/settings` (same AppData path) | **Working** |
 | `app:get-mode` / `set-mode` / `exit-settings` | Yes | Yes + `app:mode` events | **Working** |
-| `app:get-version-info` | Root `package.json` **2.8.3** | `appmeta.MakaLightProductVersion()` **0.1.4** | **Working** (correct per product) |
+| `app:get-version-info` | Root `package.json` **2.8.3**, `productName` **Maka Studio** | `appmeta.MakaLightProductVersion()` **0.1.5**, `productName` **Maka Studio Light** | **Working** (correct per product) |
 | `window:minimize` / `maximize` / `close` | Yes | Yes | **Working** |
 | `shell:open-external` / `open-stream` / `open-home` | Yes | `app_shell.go` | **Working** |
 | `onShellStream` | N/A | Wails event | **Working** (MakaLight-only hook) |
@@ -193,6 +193,39 @@ These do not require extra Go beyond relay/settings already listed:
 | Adaptive encode / backpressure (renderer) | Same TS — **Working** |
 | Stream destinations / backup RTMP fields | Same TS + settings — **Working** |
 | Encode profiles / bitrate UI | Same TS — **Working** |
+
+### 13. Readme-hero visual parity (`docs/readme-hero.png`)
+
+Reference: [studio-redesign-handoff.md](./studio-redesign-handoff.md). Target is **cream/gold studio chrome** with readme layout; program monitor may stay black when capturing.
+
+| UI section | Electron `main` | MakaLight `main` | Status |
+| --- | --- | --- | --- |
+| Cream/gold chrome + 252/296 sidebars | Yes | Same bundle | **Working** |
+| Horizontal audio mixer (3 rows) | Yes | Same bundle | **Working** |
+| Wails window title **Maka Studio Light** | N/A | `main.go` Title | **Working** |
+| Top bar **center title** | Partial | Same bundle | **Partial** — centered lockup added; relay chip + version pill remain |
+| Top bar **Help `?`** → `openHome` | Partial | Same bundle | **Partial** — `btn-help` wired; settings still text button not gear icon |
+| Skip `#app-intro` on MakaLight | N/A (Electron keeps splash) | `isMakaLightShell()` | **Working** (this PR) |
+| Intro splash on Electron | Yes | N/A | **Working** |
+| Program composed frame (game + PiP + scene PNG) | Partial renderer | Same | **Partial** |
+| Stream info placeholders vs hero meta | Partial | Same | **Partial** |
+| Stats bar hero chips (platform, Mbps layout) | Partial | Same | **Partial** |
+| Settings icon vs text **Settings** | Hero gear | Text label | **Not ported** (cosmetic) |
+| Top bar relay chip (hero omits) | Present | Present | **Partial** — intentional until health UX moves |
+
+**P1 runtime gaps still blocking “complete Light” (inventory):**
+
+| Pri | Gap | Notes |
+| --- | --- | --- |
+| **P0** | Relay **field validation** on Sky laptop | PR #92 merged; blocks confident go-live |
+| **P0** | **Window/game audio** real-game matrix | WASAPI path needs hardware validation |
+| **P0** | **Readme-hero program + stream-info** fidelity | Placeholder metadata; empty/cream program until capture |
+| **P1** | **Virtual camera** (`vcam:*` stubs) | Button visible; opens unavailable modal only |
+| **P1** | **Phone pair** (`phone-pair:*` stubs) | No LAN WebRTC server |
+| **P1** | **Minimize-to-tray while live** | Electron tray behavior not ported |
+| **P1** | **Auto-update** (`app:update-*` stubs) | Manual MakaLight installs |
+| **P1** | **Top bar / settings chrome** vs hero | Relay chip, version pill, Settings text vs gear |
+| **P2** | **Addon host** | Stubs; marketplace hidden on baseline |
 
 ---
 

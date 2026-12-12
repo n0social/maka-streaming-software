@@ -18,6 +18,13 @@ import {
   measuredFps,
   viewerStatusLabel,
 } from '../src/shared/studio-controls.ts'
+import {
+  ELECTRON_STUDIO_PRODUCT_NAME,
+  MAKALIGHT_STUDIO_PRODUCT_NAME,
+} from '../src/shared/studio-product.ts'
+
+assert.equal(ELECTRON_STUDIO_PRODUCT_NAME, 'Maka Studio')
+assert.equal(MAKALIGHT_STUDIO_PRODUCT_NAME, 'Maka Studio Light')
 
 const existing = [
   { id: 'custom-1', name: 'Intro' },
@@ -144,6 +151,9 @@ assert.match(wizardHtml, /id="app-intro-stream">Stream/)
 assert.match(wizardHtml, /assets\/maka-wordmark\.png/)
 assert.equal(wizardHtml.includes('id="tab-stream"'), false)
 assert.match(wizardHtml, /class="mark"[^>]*>M</)
+assert.match(wizardHtml, /id="btn-help"/)
+assert.match(wizardHtml, /topbar-center-title/)
+assert.match(appTs, /isMakaLightShell/)
 assert.equal(wizardHtml.includes('id="btn-go-live"'), false)
 assert.match(wizardHtml, /id="btn-go-live-sidebar"/)
 assert.match(wizardHtml, /id="twitch-chat-link"/)
@@ -198,6 +208,20 @@ assert.match(relayTs, /detached: true/)
 assert.match(relayTs, /killProcessTree/)
 assert.equal(relayTs.includes('web-relay-dev.mjs'), false)
 assert.match(mainTs, /void relay\.start\(\)/)
+assert.match(mainTs, /productName:\s*'Maka Studio'/)
+const settingsViewTs = readFileSync(
+  new URL('../src/renderer/settings-view.ts', import.meta.url),
+  'utf8',
+)
+assert.match(settingsViewTs, /applyStudioProductBranding/)
+const previewSrc = readFileSync(
+  new URL('./makalight-preview-server.mjs', import.meta.url),
+  'utf8',
+)
+assert.match(previewSrc, /product_version\.txt/)
+assert.match(previewSrc, /preview-bridge-mock/)
+assert.match(previewSrc, /Maka Studio Light/)
+assert.match(previewSrc, /productName:/)
 
 const sleeper = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], {
   detached: true,

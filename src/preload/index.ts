@@ -79,6 +79,7 @@ export type AppSettings = {
 
 export type AppVersionInfo = {
   appVersion: string
+  productName: string
   relayVersion: string | null
   platform: string
 }

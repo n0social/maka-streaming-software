@@ -15,9 +15,13 @@ import (
 	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
+// makaLightProductDisplayName is the user-facing studio title (window chrome + renderer).
+const makaLightProductDisplayName = "Maka Studio Light"
+
 // VersionInfo matches preload app:get-version-info / renderer settings-view.
 type VersionInfo struct {
 	AppVersion   string  `json:"appVersion"`
+	ProductName  string  `json:"productName"`
 	RelayVersion *string `json:"relayVersion"`
 	Platform     string  `json:"platform"`
 }
@@ -96,6 +100,7 @@ func (a *App) GetVersionInfo() VersionInfo {
 	}
 	return VersionInfo{
 		AppVersion:   appmeta.MakaLightProductVersion(),
+		ProductName:  makaLightProductDisplayName,
 		RelayVersion: relayVer,
 		Platform:     runtimeEnvironment(),
 	}

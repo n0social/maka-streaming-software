@@ -217,6 +217,21 @@ function viewerStatusLabel(isLive, count) {
     title: "This session is live on this machine. The relay has not reported a platform viewer count."
   };
 }
+const README_HERO_STREAM_INFO = {
+  title: "Epic Fantasy Raids & Chill",
+  category: "Fantasy Games",
+  thumbImage: "assets/games/world-of-warcraft.jpg"
+};
+function readmeHeroStreamTitle(savedTitle) {
+  const trimmed = savedTitle.trim();
+  if (trimmed) return { text: trimmed, placeholder: false };
+  return { text: README_HERO_STREAM_INFO.title, placeholder: true };
+}
+function readmeHeroStreamCategory(savedCategory) {
+  const trimmed = savedCategory.trim();
+  if (trimmed) return { text: trimmed, placeholder: false };
+  return { text: README_HERO_STREAM_INFO.category, placeholder: true };
+}
 const TWITCH_LOGIN$1 = /^[a-zA-Z0-9_]{2,25}$/;
 const YOUTUBE_VIDEO_ID$1 = /^[A-Za-z0-9_-]{11}$/;
 const ALERT_HOLD_MS = 3500;
@@ -1981,42 +1996,6 @@ function createProgramVirtualCamera(deps) {
     }
   };
 }
-function normalizeStudioPortFlags(raw) {
-  const o = raw && typeof raw === "object" ? raw : {};
-  const bool = (key, fallback) => typeof o[key] === "boolean" ? o[key] : fallback;
-  return {
-    virtualCamera: bool("virtualCamera", true),
-    phonePair: bool("phonePair", true),
-    autoUpdate: bool("autoUpdate", true),
-    minimizeToTrayWhileLive: bool("minimizeToTrayWhileLive", true)
-  };
-}
-function hideElement(el) {
-  if (!el) return;
-  el.hidden = true;
-  el.setAttribute("aria-hidden", "true");
-}
-function hideCheckboxRow(inputId) {
-  const input = document.getElementById(inputId);
-  const label = input?.closest("label.check");
-  hideElement(label instanceof HTMLElement ? label : null);
-}
-function applyStudioPortFlags(flags) {
-  if (!flags.virtualCamera) {
-    hideElement(document.getElementById("btn-start-vcam"));
-    hideElement(document.getElementById("stat-vcam"));
-    hideElement(document.getElementById("vcam-unavailable-dialog"));
-  }
-  if (!flags.minimizeToTrayWhileLive) {
-    hideCheckboxRow("set-tray-live");
-  }
-  if (!flags.autoUpdate) {
-    hideCheckboxRow("set-auto-update");
-    hideElement(document.getElementById("btn-check-updates"));
-    hideElement(document.getElementById("update-banner"));
-    document.body.classList.remove("update-banner-visible");
-  }
-}
 const MAX_LIVE_RETRY_ATTEMPTS = 30;
 const LIVE_RETRY_BASE_MS = 1e3;
 const LIVE_RETRY_MAX_MS = 15e3;
@@ -3235,6 +3214,8 @@ class SetupWizard {
     nextBtn.disabled = false;
   }
 }
+const ELECTRON_STUDIO_PRODUCT_NAME = "Maka Studio";
+const MAKALIGHT_STUDIO_PRODUCT_NAME = "Maka Studio Light";
 const SETTINGS_TAB_IDS = [
   "general",
   "streaming",
@@ -3299,18 +3280,37 @@ function applySettingsToForm(s) {
     setActiveSettingsTab(document.getElementById("settings-view"), tab);
   }
 }
+function studioProductDisplayName(info) {
+  const fromBridge = info.productName?.trim();
+  if (fromBridge) return fromBridge;
+  const isLight = Boolean(
+    window.go?.main?.App
+  );
+  return isLight ? MAKALIGHT_STUDIO_PRODUCT_NAME : ELECTRON_STUDIO_PRODUCT_NAME;
+}
+function applyStudioProductBranding(productName) {
+  const wordmark = document.querySelector(".brand-lockup .wordmark");
+  if (wordmark) wordmark.textContent = productName;
+  const center = document.getElementById("topbar-center-title");
+  if (center) center.textContent = productName;
+  document.title = `${productName} — Streaming`;
+}
 async function refreshVersionLabels(maka) {
   const info = await maka.getVersionInfo();
+  const productName = studioProductDisplayName(info);
+  applyStudioProductBranding(productName);
   const appLine = `App v${info.appVersion}`;
   const relayLine = info.relayVersion ? `Relay v${info.relayVersion}` : "Relay —";
   const appVersionTop = document.getElementById("app-version-label");
   if (appVersionTop) appVersionTop.textContent = info.appVersion;
+  const appVersionTrailing = document.getElementById("app-version-trailing");
+  if (appVersionTrailing) appVersionTrailing.textContent = info.appVersion;
   const settingsApp = document.getElementById("settings-app-version");
   const settingsRelay = document.getElementById("settings-relay-version");
   const footer = document.getElementById("settings-footer-version");
   if (settingsApp) settingsApp.textContent = appLine;
   if (settingsRelay) settingsRelay.textContent = relayLine;
-  if (footer) footer.textContent = `Maka ${appLine} · ${relayLine}`;
+  if (footer) footer.textContent = `${productName} ${appLine} · ${relayLine}`;
 }
 async function populateGpuSelect(maka, selected) {
   const select = document.getElementById("set-gpu-pref");
@@ -3584,6 +3584,7 @@ const programAlertKicker = document.getElementById("program-alert-kicker");
 const programAlertName = document.getElementById("program-alert-name");
 const programAlertAmount = document.getElementById("program-alert-amount");
 const programAlertMessage = document.getElementById("program-alert-message");
+const streamThumb = document.getElementById("stream-thumb");
 const streamThumbImg = document.getElementById("stream-thumb-img");
 const streamTitleText = document.getElementById("stream-title-text");
 const streamCategoryText = document.getElementById("stream-category-text");
@@ -6481,6 +6482,10 @@ const settingsView = initSettingsView(window.maka, {
     void window.maka.checkForUpdates().then(renderUpdateBanner);
   }
 });
+const btnHelp = document.getElementById("btn-help");
+btnHelp?.addEventListener("click", () => {
+  void window.maka.openHome();
+});
 btnSettings.addEventListener("click", () => {
   if (currentMode === "settings") {
     void window.maka.exitSettingsMode();
@@ -6895,26 +6900,19 @@ void refreshAvDevices().then(() => {
   showWebcamOfflineIdle();
 });
 void renderAddonPanels();
-function initPhoneTrackBridge() {
-  initPhoneTracks(window.maka);
-  subscribePhoneTracks((snap) => {
-    const hasVideo = phoneHasVideoTrack(snap);
-    const hasAudio = phoneHasAudioTrack(snap);
-    if (hasVideo && !phoneVideoWasLive) void handlePhoneVideoAvailable();
-    else if (!hasVideo && phoneVideoWasLive) void handlePhoneVideoLost();
-    if (hasAudio && !phoneAudioWasLive) void handlePhoneAudioAvailable();
-    else if (!hasAudio && phoneAudioWasLive) void handlePhoneAudioLost();
-    if (hasVideo || hasAudio) {
-      void refreshAvDevices({ video: hasVideo, audio: hasAudio });
-    }
-    phoneVideoWasLive = hasVideo;
-    phoneAudioWasLive = hasAudio;
-  });
-}
-const studioPortFlagsReady = window.maka.getStudioPortFlags().then((raw) => normalizeStudioPortFlags(raw));
-void studioPortFlagsReady.then((flags) => {
-  applyStudioPortFlags(flags);
-  if (flags.phonePair) initPhoneTrackBridge();
+initPhoneTracks(window.maka);
+subscribePhoneTracks((snap) => {
+  const hasVideo = phoneHasVideoTrack(snap);
+  const hasAudio = phoneHasAudioTrack(snap);
+  if (hasVideo && !phoneVideoWasLive) void handlePhoneVideoAvailable();
+  else if (!hasVideo && phoneVideoWasLive) void handlePhoneVideoLost();
+  if (hasAudio && !phoneAudioWasLive) void handlePhoneAudioAvailable();
+  else if (!hasAudio && phoneAudioWasLive) void handlePhoneAudioLost();
+  if (hasVideo || hasAudio) {
+    void refreshAvDevices({ video: hasVideo, audio: hasAudio });
+  }
+  phoneVideoWasLive = hasVideo;
+  phoneAudioWasLive = hasAudio;
 });
 window.maka.onAddonStudioToast((message) => {
   setDestError(null);
@@ -7024,7 +7022,9 @@ updateBannerDismiss.addEventListener("click", () => {
 });
 window.maka.onUpdateStatus(renderUpdateBanner);
 const appIntro = document.getElementById("app-intro");
-document.body.dataset.intro = "1";
+function isMakaLightShell() {
+  return Boolean(window.go?.main?.App);
+}
 function enterStudioFromIntro() {
   appIntro.hidden = true;
   delete document.body.dataset.intro;
@@ -7032,6 +7032,11 @@ function enterStudioFromIntro() {
     if (s.onboardingComplete) return;
     window.setTimeout(() => onboardingTour.start(), 200);
   });
+}
+if (isMakaLightShell()) {
+  enterStudioFromIntro();
+} else {
+  document.body.dataset.intro = "1";
 }
 document.getElementById("app-intro-stream").addEventListener("click", () => {
   enterStudioFromIntro();
@@ -7769,9 +7774,7 @@ async function ensureVcamCapability() {
   return cap;
 }
 function openVcamInfoDialog() {
-  void studioPortFlagsReady.then((flags) => {
-    if (flags.virtualCamera) void ensureVcamCapability();
-  }).then(() => {
+  void ensureVcamCapability().then(() => {
     setVcamInfoStatus("", "");
     vcamUnavailableDialog?.showModal();
   });
@@ -7907,19 +7910,24 @@ function formatStreamDuration(ms) {
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 function syncStreamInfoFields() {
-  const title = relayStudioSettings.streamTitle.trim();
-  const game = relayStudioSettings.streamCategory.trim();
-  streamTitleText.textContent = title;
-  streamCategoryText.textContent = game;
-  const image = game ? gameArtByName.get(game.toLowerCase()) : "";
+  const titleField = readmeHeroStreamTitle(relayStudioSettings.streamTitle);
+  const categoryField = readmeHeroStreamCategory(relayStudioSettings.streamCategory);
+  streamTitleText.textContent = titleField.text;
+  streamTitleText.dataset.placeholder = titleField.placeholder ? "1" : "0";
+  streamCategoryText.textContent = categoryField.text;
+  streamCategoryText.dataset.placeholder = categoryField.placeholder ? "1" : "0";
+  const game = categoryField.text;
+  const image = gameArtByName.get(game.toLowerCase()) ?? (categoryField.placeholder ? README_HERO_STREAM_INFO.thumbImage : "");
   if (image) {
     if (streamThumbImg.getAttribute("src") !== image) streamThumbImg.src = image;
     streamThumbImg.alt = `${game} box art`;
     streamThumbImg.hidden = false;
+    streamThumb.dataset.placeholder = categoryField.placeholder ? "1" : "0";
   } else {
     streamThumbImg.hidden = true;
     streamThumbImg.removeAttribute("src");
     streamThumbImg.alt = "";
+    streamThumb.dataset.placeholder = "0";
   }
 }
 async function loadGameArt() {
