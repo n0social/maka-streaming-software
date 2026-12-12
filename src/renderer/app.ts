@@ -36,6 +36,11 @@ import {
   measuredFps,
   viewerStatusLabel,
 } from '../shared/studio-controls'
+import {
+  README_HERO_STREAM_INFO,
+  readmeHeroStreamCategory,
+  readmeHeroStreamTitle,
+} from '../shared/readme-hero-parity'
 import { ALERT_HOLD_MS, alertBoxPageUrl, alertCard, streamChatUrl, type StreamAlert, type StreamChatPlatform, type TwitchChatLine } from '../shared/stream-overlays'
 import { startTwitchChatFeed, type TwitchChatFeed, type TwitchChatFeedStatus } from './twitch-alert-feed'
 import { isSceneStubId, SCENE_TEMPLATES, sceneStubPreset } from '../shared/scene-templates'
@@ -190,6 +195,7 @@ const programAlertKicker = document.getElementById('program-alert-kicker')!
 const programAlertName = document.getElementById('program-alert-name')!
 const programAlertAmount = document.getElementById('program-alert-amount')!
 const programAlertMessage = document.getElementById('program-alert-message')!
+const streamThumb = document.getElementById('stream-thumb') as HTMLElement
 const streamThumbImg = document.getElementById('stream-thumb-img') as HTMLImageElement
 const streamTitleText = document.getElementById('stream-title-text')!
 const streamCategoryText = document.getElementById('stream-category-text')!
@@ -4220,6 +4226,7 @@ function enterStudioFromIntro(): void {
 }
 
 if (isMakaLightShell()) {
+  document.body.dataset.shell = 'makalight'
   enterStudioFromIntro()
 } else {
   document.body.dataset.intro = '1'
@@ -5236,19 +5243,27 @@ function formatStreamDuration(ms: number): string {
 }
 
 function syncStreamInfoFields(): void {
-  const title = relayStudioSettings.streamTitle.trim()
-  const game = relayStudioSettings.streamCategory.trim()
-  streamTitleText.textContent = title
-  streamCategoryText.textContent = game
-  const image = game ? gameArtByName.get(game.toLowerCase()) : ''
+  const titleField = readmeHeroStreamTitle(relayStudioSettings.streamTitle)
+  const categoryField = readmeHeroStreamCategory(relayStudioSettings.streamCategory)
+  streamTitleText.textContent = titleField.text
+  streamTitleText.dataset.placeholder = titleField.placeholder ? '1' : '0'
+  streamCategoryText.textContent = categoryField.text
+  streamCategoryText.dataset.placeholder = categoryField.placeholder ? '1' : '0'
+
+  const game = categoryField.text
+  const image =
+    gameArtByName.get(game.toLowerCase()) ??
+    (categoryField.placeholder ? README_HERO_STREAM_INFO.thumbImage : '')
   if (image) {
     if (streamThumbImg.getAttribute('src') !== image) streamThumbImg.src = image
     streamThumbImg.alt = `${game} box art`
     streamThumbImg.hidden = false
+    streamThumb.dataset.placeholder = categoryField.placeholder ? '1' : '0'
   } else {
     streamThumbImg.hidden = true
     streamThumbImg.removeAttribute('src')
     streamThumbImg.alt = ''
+    streamThumb.dataset.placeholder = '0'
   }
 }
 
