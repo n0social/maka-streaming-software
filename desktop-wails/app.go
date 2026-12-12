@@ -43,7 +43,8 @@ type App struct {
 	prepareQuitMu   sync.Mutex
 	prepareQuitAck  chan struct{}
 
-	tray *tray.Service
+	lastRelayLifecycle string
+	tray               *tray.Service
 }
 
 func NewApp() (*App, error) {
@@ -75,7 +76,10 @@ func (a *App) emitRelaySnapshotOnce() {
 	refreshCtx, cancel := context.WithTimeout(a.ctx, 4*time.Second)
 	_ = a.relay.Refresh(refreshCtx)
 	cancel()
-	wailsruntime.EventsEmit(a.ctx, "relay:update", a.relay.GetSnapshot())
+	snap := a.relay.GetSnapshot()
+	a.maybeSyncRelayConfigOnLifecycleChange(a.lastRelayLifecycle, snap.Lifecycle)
+	a.lastRelayLifecycle = snap.Lifecycle
+	wailsruntime.EventsEmit(a.ctx, "relay:update", snap)
 }
 
 func (a *App) emitRelayLoop() {
@@ -219,6 +223,9 @@ func (a *App) SetSettings(partial map[string]any) map[string]any {
 	out, err := a.settings.Set(partial)
 	if err != nil {
 		return a.settings.Get()
+	}
+	if relay.SettingsPartialAffectsRelayConfig(partial) {
+		go a.syncRelayConfigFromSettings()
 	}
 	return out
 }
