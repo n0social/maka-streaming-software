@@ -39,3 +39,5 @@ benchmark/runs/<date>/<stack>_<state>_<label>/run.json
 ```
 
 Plot figures: `node scripts/plot-benchmark.mjs` (stub) → `docs/paper/figures/`.
+
+**Projections (until CSV medians exist):** [`projections.json`](./projections.json) and [`docs/makalight-resource-comparison.md`](../docs/makalight-resource-comparison.md). Charts: `node scripts/generate-resource-projection-charts.mjs`.

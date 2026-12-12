@@ -1,0 +1,129 @@
+{
+  "meta": {
+    "title": "Maka Studio vs MakaLight resource projections",
+    "updated": "2026-11-21",
+    "disclaimer": "All runtime metrics are conservative engineering estimates unless marked measured. Replace with makabench CSV medians when benchmark/record.mjs Windows sampling ships.",
+    "stacks": {
+      "electron": {
+        "label": "Maka Studio (Electron v2.8.3)",
+        "processRoots": ["Maka.exe", "Chromium children (GPU, utility, renderer×n)", "Node open relay when live"]
+      },
+      "makalight": {
+        "label": "Maka Studio Light (MakaLight v0.1.4 / Wails)",
+        "processRoots": ["MakaLight.exe (Go)", "msedgewebview2.exe (shared WebView2)", "node relay when live"]
+      }
+    },
+    "references": [
+      {
+        "id": 1,
+        "cite": "docs/resource-utilization-analysis.md — measurement plan, no idle numbers collected yet"
+      },
+      {
+        "id": 2,
+        "cite": "benchmark/README.md — process trees and CSV schema (stub recorder)"
+      },
+      {
+        "id": 3,
+        "cite": "GitHub Release v2.8.3 — Maka-Setup-2.8.3.exe size_bytes 105016223"
+      },
+      {
+        "id": 4,
+        "cite": "GitHub Release makalight-v0.1.4 — MakaLight-amd64-installer.exe size_bytes 51186240"
+      },
+      {
+        "id": 5,
+        "cite": "Electron process model: bundled Chromium adds multi-process overhead vs single WebView2 host (docs/wails-migration-plan.md)"
+      },
+      {
+        "id": 6,
+        "cite": "Wails vendor idle RAM claims (~30–50 MB) explicitly disclaimed in resource-utilization-analysis.md"
+      }
+    ]
+  },
+  "metrics": [
+    {
+      "id": "installer_download_mb",
+      "name": "Installer download",
+      "unit": "MB",
+      "kind": "measured",
+      "electron": { "low": 100.1, "mid": 100.1, "high": 100.1, "note": "GitHub asset size" },
+      "makalight": { "low": 48.8, "mid": 48.8, "high": 48.8, "note": "NSIS installer" }
+    },
+    {
+      "id": "installed_disk_mb",
+      "name": "Installed on disk (estimate)",
+      "unit": "MB",
+      "kind": "estimate",
+      "electron": { "low": 320, "mid": 390, "high": 480, "note": "Chromium+Node+relay unpacked; varies with NSIS options" },
+      "makalight": { "low": 110, "mid": 145, "high": 190, "note": "Go binary, frontend dist, relay/, portable node/" }
+    },
+    {
+      "id": "idle_ram_mb",
+      "name": "Idle RAM (process-tree private bytes)",
+      "unit": "MB",
+      "kind": "estimate",
+      "state": "idle",
+      "electron": { "low": 420, "mid": 560, "high": 720, "note": "Preview open, not streaming" },
+      "makalight": { "low": 260, "mid": 340, "high": 450, "note": "WebView2 renderer + Go shell; relay not spawned" }
+    },
+    {
+      "id": "streaming_ram_mb",
+      "name": "Active stream RAM",
+      "unit": "MB",
+      "kind": "estimate",
+      "state": "streaming",
+      "electron": { "low": 580, "mid": 760, "high": 980, "note": "+Node relay, WebRTC buffers in Chromium" },
+      "makalight": { "low": 420, "mid": 540, "high": 700, "note": "+Node relay; WHIP encode in WebView2" }
+    },
+    {
+      "id": "idle_cpu_pct",
+      "name": "Idle CPU (avg, 8-logical-core machine)",
+      "unit": "% total",
+      "kind": "estimate",
+      "state": "idle",
+      "electron": { "low": 2.5, "mid": 4.5, "high": 7.0 },
+      "makalight": { "low": 1.5, "mid": 3.0, "high": 5.5 }
+    },
+    {
+      "id": "streaming_cpu_pct",
+      "name": "Streaming CPU (avg)",
+      "unit": "% total",
+      "kind": "estimate",
+      "state": "streaming",
+      "electron": { "low": 14, "mid": 22, "high": 32, "note": "1080p60 HW encoder; relay FFmpeg" },
+      "makalight": { "low": 12, "mid": 19, "high": 28, "note": "Same encode path; fewer Chromium helpers" }
+    },
+    {
+      "id": "cold_start_s",
+      "name": "Cold start to first studio frame",
+      "unit": "s",
+      "kind": "estimate",
+      "electron": { "low": 5, "mid": 7.5, "high": 11 },
+      "makalight": { "low": 2.5, "mid": 4.0, "high": 6.5, "note": "WebView2 often already resident on Win11" }
+    },
+    {
+      "id": "child_process_count",
+      "name": "Typical child/helper processes",
+      "unit": "count",
+      "kind": "estimate",
+      "electron": { "low": 5, "mid": 8, "high": 12 },
+      "makalight": { "low": 1, "mid": 2, "high": 4, "note": "Excludes shared WebView2 broker already running" }
+    },
+    {
+      "id": "gpu_vram_mb",
+      "name": "GPU memory during stream (UI + video encode)",
+      "unit": "MB VRAM",
+      "kind": "estimate",
+      "state": "streaming",
+      "electron": { "low": 160, "mid": 260, "high": 420 },
+      "makalight": { "low": 130, "mid": 210, "high": 360 }
+    }
+  ],
+  "sessionCostIndex": {
+    "description": "Relative resource index while streaming (1080p60). Maka Electron = 100. Weighted: 45% RAM median, 45% CPU median, 10% installer MB.",
+    "electronBaseline": 100,
+    "sessionsHours": [1, 4, 8],
+    "makalightIndex": { "low": 68, "mid": 76, "high": 84 },
+    "note": "RAM/CPU dominate long sessions; index flat across 1h/4h/8h unless thermal throttle (not modeled)."
+  }
+}
