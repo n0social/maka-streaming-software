@@ -18,6 +18,7 @@ import {
   measuredFps,
   viewerStatusLabel,
 } from '../src/shared/studio-controls.ts'
+import { README_HERO_STREAM_INFO, readmeHeroStreamTitle, readmeHeroStreamCategory } from '../src/shared/readme-hero-parity.ts'
 
 const existing = [
   { id: 'custom-1', name: 'Intro' },
@@ -48,6 +49,8 @@ assert.equal(mbpsFromByteDelta(125_000, 1000), 1)
 assert.equal(viewerStatusLabel(false, null).text, 'Offline')
 assert.equal(viewerStatusLabel(true, null).text, 'Viewers: local')
 assert.equal(viewerStatusLabel(true, 12).text, 'Viewers: 12')
+assert.equal(README_HERO_STREAM_INFO.title, 'Epic Fantasy Raids & Chill')
+assert.equal(readmeHeroStreamTitle('').placeholder, true)
 
 const appTs = readFileSync(new URL('../src/renderer/app.ts', import.meta.url), 'utf8')
 assert.equal(appTs.includes("console.log('Checking panel:'"), false)
@@ -93,6 +96,9 @@ assert.match(wizardHtml, /go-live-wizard-quality/)
 assert.equal(wizardHtml.includes('go-live-wizard-panel-validate'), false)
 assert.equal(wizardHtml.includes('Category comes from Go Live'), false)
 assert.match(wizardHtml, /id="stream-thumb-img"/)
+assert.match(wizardHtml, /program-label-dot/)
+assert.match(appTs, /readme-hero-parity/)
+assert.match(appTs, /isMakaLightShell/)
 const relayConfig = readFileSync(new URL('../src/shared/relay-config.ts', import.meta.url), 'utf8')
 assert.match(relayConfig, /body\.streamTitle = title/)
 assert.match(relayConfig, /body\.streamCategory = category/)
