@@ -66,15 +66,15 @@ jobs:
           wails build -s -platform windows/amd64 -nsis -f -nopackage
 
       - name: Download portable Node for relay
-        shell: bash
+        shell: pwsh
         run: |
-          NODE_VER=22.16.0
-          curl -fsSL -o node.zip "https://nodejs.org/dist/v${NODE_VER}/node-v${NODE_VER}-win-x64.zip"
-          # Git Bash on windows-latest often lacks unzip; tar handles the Node zip layout.
-          tar -xf node.zip
-          mkdir -p node-stage
-          cp "node-v${NODE_VER}-win-x64/node.exe" node-stage/node.exe
-          echo "MAKA_NODE_STAGE=${GITHUB_WORKSPACE}/node-stage/node.exe" >> "$GITHUB_ENV"
+          $NODE_VER = '22.16.0'
+          $zip = "$env:GITHUB_WORKSPACE/node.zip"
+          Invoke-WebRequest -Uri "https://nodejs.org/dist/v$NODE_VER/node-v$NODE_VER-win-x64.zip" -OutFile $zip
+          Expand-Archive -Path $zip -DestinationPath $env:GITHUB_WORKSPACE -Force
+          New-Item -ItemType Directory -Force -Path node-stage | Out-Null
+          Copy-Item "node-v$NODE_VER-win-x64/node.exe" node-stage/node.exe
+          "MAKA_NODE_STAGE=$env:GITHUB_WORKSPACE/node-stage/node.exe" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
       # Order is mandatory: stage relay + node into build/bin, then patch/rebuild NSIS (makalight-nsis.mjs).
       # Do not publish or upload before the Rebuild NSIS step — the Wails-built installer is incomplete.
