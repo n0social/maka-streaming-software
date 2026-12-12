@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { app } from 'electron'
 import type { EncodeProfileId } from '../shared/stream-encode-profiles'
+import { coerceActiveScene, DEFAULT_ACTIVE_SCENE } from '../shared/active-scene'
 import { coerceCustomScenes, type CustomScene } from '../shared/custom-scenes'
 import { isSceneImageStorageKey } from '../shared/scene-images'
 import {
@@ -67,6 +68,8 @@ export type AppSettings = {
   sceneImages: Partial<Record<string, string>>
   /** User-defined scenes (max three); ids `custom-1` … `custom-3`. */
   customScenes: CustomScene[]
+  /** Last selected scene template id (built-in or `custom-*`). */
+  activeScene: string
   /** Twitch/YouTube enable flags and stream keys saved from the stats bar dialog. */
   streamDestinations: StreamDestinationSettings
   /** Failover RTMP target. Used when primary ingest fails. Empty string clears. */
@@ -121,6 +124,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   setupWizardComplete: false,
   sceneImages: {},
   customScenes: [],
+  activeScene: DEFAULT_ACTIVE_SCENE,
   streamDestinations: { ...DEFAULT_STREAM_DESTINATIONS },
   backupRtmpUrl: '',
   backupRtmpKey: '',
@@ -148,7 +152,10 @@ function writeJson(name: string, value: unknown): void {
 
 export function loadSettings(): AppSettings {
   const raw = readJson<Partial<AppSettings>>('settings.json', {})
-  return { ...DEFAULT_SETTINGS, ...coerceSettings(raw) }
+  const coerced = coerceSettings(raw)
+  const customScenes = coerced.customScenes ?? DEFAULT_SETTINGS.customScenes
+  const activeScene = coerceActiveScene(coerced.activeScene ?? raw.activeScene, customScenes)
+  return { ...DEFAULT_SETTINGS, ...coerced, customScenes, activeScene }
 }
 
 export function saveSettings(partial: Partial<AppSettings>): AppSettings {

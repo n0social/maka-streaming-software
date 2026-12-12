@@ -36,6 +36,7 @@ Handlers: `src/renderer/settings-view.ts`, `src/renderer/app.ts` (`btn-settings`
 | `streamDestinations` | Twitch on, YouTube off | **Yes** | Platform chips + key dialog. |
 | `sceneImages` | `{}` | **Yes** | Scene background paths. |
 | `customScenes` | `[]` | **Yes** | User scenes (max three). |
+| `activeScene` | `gaming-cam` | **Yes** | Last selected scene row; validated on load against `customScenes`. |
 | `onboardingComplete` | `false` | **Yes** | Suppresses auto tour. |
 | `setupWizardComplete` | `false` | **Yes** | Suppresses auto setup wizard. |
 

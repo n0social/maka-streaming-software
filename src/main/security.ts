@@ -1,3 +1,4 @@
+import { isPersistableSceneId } from '../shared/active-scene'
 import { coerceCustomScenes } from '../shared/custom-scenes'
 import { coerceStreamDestinations } from '../shared/stream-destination-settings'
 import { SETTINGS_TAB_IDS, type AppSettings, type GpuPreference, type SavedBrowseTab } from './settings-store'
@@ -143,6 +144,10 @@ export function coerceSettings(partial: unknown): Partial<AppSettings> {
   }
   if (p.customScenes !== undefined) {
     out.customScenes = coerceCustomScenes(p.customScenes)
+  }
+  if (typeof p.activeScene === 'string') {
+    const id = p.activeScene.trim().slice(0, 64)
+    if (isPersistableSceneId(id)) out.activeScene = id
   }
   if (p.streamDestinations !== undefined) {
     out.streamDestinations = coerceStreamDestinations(p.streamDestinations)

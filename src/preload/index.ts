@@ -72,6 +72,7 @@ export type AppSettings = {
   setupWizardComplete: boolean
   sceneImages: Partial<Record<string, string>>
   customScenes: Array<{ id: string; name: string }>
+  activeScene: string
   streamDestinations: StreamDestinationSettings
   backupRtmpUrl: string
   backupRtmpKey: string
@@ -173,7 +174,8 @@ export type AddonLiveEventResult = {
 
 export type VerifyReport = {
   ok: boolean
-  checks: Array<{ name: string; ok: boolean; detail: string }>
+  summary?: string
+  checks: Array<{ name: string; ok: boolean; detail: string; hint?: string }>
   snapshot: RelaySnapshot
   diagnostics: DiagEvent[]
 }

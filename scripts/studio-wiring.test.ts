@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { killProcessTree } from '../src/main/process-tree.ts'
+import { coerceActiveScene, DEFAULT_ACTIVE_SCENE } from '../src/shared/active-scene.ts'
 import { nextCustomSceneId, removeCustomScene } from '../src/shared/custom-scenes.ts'
 import { ALERT_HOLD_MS, alertBoxPageUrl, alertCard, parseTwitchIrcAlert, parseTwitchIrcChat, streamChatUrl } from '../src/shared/stream-overlays.ts'
 import { isTwitchStreamKey, sanitizeYouTubeDescription, streamKeyValid, youtubeVideoId } from '../src/shared/stream-wizard.ts'
@@ -26,6 +27,13 @@ import {
 
 assert.equal(ELECTRON_STUDIO_PRODUCT_NAME, 'Maka Studio')
 assert.equal(MAKALIGHT_STUDIO_PRODUCT_NAME, 'Maka Studio Light')
+
+const customForActive = [{ id: 'custom-1', name: 'BRB' }]
+assert.equal(coerceActiveScene('desk-only', customForActive), 'desk-only')
+assert.equal(coerceActiveScene('custom-1', customForActive), 'custom-1')
+assert.equal(coerceActiveScene('custom-2', customForActive), DEFAULT_ACTIVE_SCENE)
+assert.equal(coerceActiveScene('browse-showcase', customForActive), 'browse-showcase')
+assert.equal(coerceActiveScene('not-a-scene', customForActive), DEFAULT_ACTIVE_SCENE)
 
 const existing = [
   { id: 'custom-1', name: 'Intro' },
@@ -160,6 +168,9 @@ assert.match(wizardHtml, /class="mark"[^>]*>M</)
 assert.match(wizardHtml, /id="btn-help"/)
 assert.match(wizardHtml, /topbar-center-title/)
 assert.match(appTs, /isMakaLightShell/)
+assert.match(appTs, /isMakaLightShell\(\)\) return/)
+const onboardingCss = readFileSync(new URL('../src/renderer/onboarding.css', import.meta.url), 'utf8')
+assert.match(onboardingCss, /\.onboarding[\s\S]*pointer-events:\s*none/)
 assert.equal(wizardHtml.includes('id="btn-go-live"'), false)
 assert.match(wizardHtml, /id="btn-go-live-sidebar"/)
 assert.match(wizardHtml, /id="twitch-chat-link"/)

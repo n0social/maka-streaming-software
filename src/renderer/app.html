@@ -474,8 +474,24 @@
                 <img id="stream-thumb-img" class="stream-thumb-img" alt="" width="96" height="128" hidden />
               </div>
               <div class="stream-meta">
-                <p class="stream-title" id="stream-title-text"></p>
-                <p class="stream-category" id="stream-category-text"></p>
+                <input
+                  class="stream-title stream-title-input"
+                  id="stream-title-text"
+                  type="text"
+                  maxlength="140"
+                  autocomplete="off"
+                  spellcheck="true"
+                  aria-label="Stream title"
+                />
+                <input
+                  class="stream-category stream-category-input"
+                  id="stream-category-text"
+                  type="text"
+                  maxlength="100"
+                  autocomplete="off"
+                  spellcheck="true"
+                  aria-label="Stream category"
+                />
                 <div class="stream-status-row">
                   <span class="stream-live-pill" id="stream-live-pill" data-live="false">Offline</span>
                   <span class="stream-viewers" id="stream-viewers" title="Viewer count when you go live">Offline</span>
