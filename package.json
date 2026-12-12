@@ -82,6 +82,7 @@
     "test:encode-backpressure": "node --experimental-strip-types scripts/encode-backpressure.test.mjs",
     "test:platform-metadata": "node --experimental-strip-types scripts/platform-metadata.test.mjs",
     "test:platform-viewers": "node --experimental-strip-types scripts/platform-viewers.test.mjs",
+    "plot:projections": "node scripts/generate-resource-projection-charts.mjs",
     "test:relay-live-stats": "node scripts/relay-live-stats.test.mjs",
     "test:qos-score": "node --experimental-strip-types scripts/qos-score.test.mjs",
     "test:qos-log": "node --experimental-strip-types scripts/qos-log.test.mjs",

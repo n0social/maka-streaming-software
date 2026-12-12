@@ -2,7 +2,7 @@
 
 **MakaLight** is the flagship downloadable studio: Go + WebView2 on Windows, reusing the Electron **renderer** layout without bundling Chromium. **Maka (Electron)** stays frozen in this repo as a benchmark baseline. **OBS** is the third arm in the resource study.
 
-See also: [resource utilization analysis](./resource-utilization-analysis.md), [desktop-wails/README.md](../desktop-wails/README.md).
+See also: [resource utilization analysis](./resource-utilization-analysis.md), [Maka Studio vs MakaLight projections](./makalight-resource-comparison.md), [desktop-wails/README.md](../desktop-wails/README.md).
 
 ## 1:1 port rule (non-negotiable)
 
