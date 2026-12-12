@@ -6,6 +6,8 @@
 
 Packaged installs stage `window-audio/` beside `MakaLight.exe` (worker + `loopback-capture` native module). Linux CI and dev VMs **cannot** hear games — game audio is Windows-only; tests assert the same failure JSON as Electron.
 
+**Windows hardware sign-off:** use the full matrix in [makalight-window-audio-windows-test-matrix.md](./makalight-window-audio-windows-test-matrix.md) (rows W1–W12).
+
 ## Automated
 
 ```bash
@@ -72,3 +74,4 @@ Run `MakaLight.exe` from `build/bin` (not from `desktop-wails/`). `VerifySystem`
 - Worker emits `WINDOW_AUDIO_READY` before PCM; Go waits before returning `ok: true` (start errors surface to the renderer).
 - PCM events include matching `session`; stale sessions ignored in renderer (`maka-bridge.js` decodes base64/array `pcm`).
 - NSIS bundle includes `File /r "..\..\bin\window-audio"` after `makalight-nsis.mjs`.
+- Worker handles stdout backpressure / `EPIPE` and exits cleanly when the Go parent stops (no zombie `node.exe` after `StopWindowAudio` or app quit).

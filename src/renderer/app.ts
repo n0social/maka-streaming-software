@@ -4232,6 +4232,8 @@ function isMakaLightShell(): boolean {
 function enterStudioFromIntro(): void {
   appIntro.hidden = true
   delete document.body.dataset.intro
+  // MakaLight skips the intro splash — don't auto-block the studio with the onboarding overlay.
+  if (isMakaLightShell()) return
   void window.maka.getSettings().then((s) => {
     if (s.onboardingComplete) return
     window.setTimeout(() => onboardingTour.start(), 200)
@@ -4705,25 +4707,29 @@ studioScenesList.addEventListener(
   true,
 )
 
-sceneImageMenuPick.addEventListener('click', () => {
-  sceneImageMenuDialog.close()
-  const target = sceneImageMenuTargetId
-  if (!target) return
-  void chooseSceneImage(target)
+if (sceneImageMenuPick && sceneImageMenuDialog) {
+  sceneImageMenuPick.addEventListener('click', () => {
+    sceneImageMenuDialog.close()
+    const target = sceneImageMenuTargetId
+    if (!target) return
+    void chooseSceneImage(target)
+  })
+}
+
+if (sceneImageMenuClear && sceneImageMenuDialog) {
+  sceneImageMenuClear.addEventListener('click', () => {
+    sceneImageMenuDialog.close()
+    const target = sceneImageMenuTargetId
+    if (!target) return
+    void persistSceneImage(target, null)
+  })
+}
+
+sceneImageMenuCancel?.addEventListener('click', () => {
+  sceneImageMenuDialog?.close()
 })
 
-sceneImageMenuClear.addEventListener('click', () => {
-  sceneImageMenuDialog.close()
-  const target = sceneImageMenuTargetId
-  if (!target) return
-  void persistSceneImage(target, null)
-})
-
-sceneImageMenuCancel.addEventListener('click', () => {
-  sceneImageMenuDialog.close()
-})
-
-sceneImageMenuDialog.addEventListener('click', (event) => {
+sceneImageMenuDialog?.addEventListener('click', (event) => {
   const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-intermission-min]')
   if (!button) return
   const minutes = Number(button.dataset.intermissionMin)
@@ -4731,25 +4737,25 @@ sceneImageMenuDialog.addEventListener('click', (event) => {
   startIntermissionTimer(minutes)
 })
 
-sceneMenuTimerStop.addEventListener('click', () => {
-  sceneImageMenuDialog.close()
+sceneMenuTimerStop?.addEventListener('click', () => {
+  sceneImageMenuDialog?.close()
   stopIntermissionTimer()
   void selectScene('intermission')
 })
 
-sceneImageMenuDelete.addEventListener('click', () => {
-  sceneImageMenuDialog.close()
+sceneImageMenuDelete?.addEventListener('click', () => {
+  sceneImageMenuDialog?.close()
   const target = sceneImageMenuTargetId
   if (!target) return
   void deleteCustomScene(target)
 })
 
-btnSceneImagePick.addEventListener('click', () => {
+btnSceneImagePick?.addEventListener('click', () => {
   if (!sceneSupportsImageUpload(activeSceneTemplateId)) return
   void chooseSceneImage(activeSceneTemplateId)
 })
 
-btnSceneImageClear.addEventListener('click', () => {
+btnSceneImageClear?.addEventListener('click', () => {
   if (!sceneSupportsImageUpload(activeSceneTemplateId)) return
   void persistSceneImage(activeSceneTemplateId, null)
 })
