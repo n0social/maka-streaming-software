@@ -186,10 +186,9 @@ Electron channel names: `src/main/index.ts`. Wails binds PascalCase Go methods i
 | 4 | **Overlay browser capture** | Search-tab overlay never starts | `browser:*` | stubs (intentional N/A) |
 | 5 | **Active scene persistence** | Resets to Gameplay on launch | settings | add `activeSceneTemplateId` |
 | 6 | **Relay honors encode/GPU fields** | Settings ignored on `/config` | relay POST | newer relay binary |
-| 7 | **Minimize-to-tray while live** | No tray icon | Electron tray | not ported |
-| 8 | **Virtual camera device output** | No system “Maka” cam | `virtual-camera.ts` | `vcam:*` stubs |
-| 9 | **Phone pair WebRTC** | No LAN camera | `phone-pair:*` | stubs |
-| 10 | **Addon host + marketplace** | No installable addons | `addon-host` | stubs (UI hidden) |
+| 7 | **Virtual camera device output** | No system “Maka” cam | `virtual-camera.ts` | `vcam:*` stubs |
+| 8 | **Phone pair WebRTC** | No LAN camera | `phone-pair:*` | stubs |
+| 9 | **Addon host + marketplace** | No installable addons | `addon-host` | stubs (UI hidden) |
 
 ### P1
 
