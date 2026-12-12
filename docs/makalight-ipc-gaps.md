@@ -18,7 +18,7 @@ Historical: P0 lifecycle/version fixes landed in **0.1.2** (`appmeta`, lifecycle
 | **P1** | Main-process relay diagnostics | Thin support bundle | `recordDiagnostic` in `relay.ts` | Autostart `relay.autostart` + renderer QoS | `app_relay.go`, `app_diagnostics.go` |
 | **P1** | `onPrepareQuit` graceful teardown | WHIP torn down on exit | `app:prepare-quit` round-trip | Stub only | `app_stubs.go` |
 | **P1** | GPU list / encoder settings helpers | Empty GPU dropdown | `system:list-gpu-options` | Stub | `app_stubs.go` |
-| **P2** | Browser, addons, phone, vcam, updates | N/A studio SKU | Full | Stubs | `app_stubs.go` |
+| **P2** | Browser, addons, phone, vcam, updates | N/A studio SKU | Full | Stubs | `app_stubs.go` — addon detail: [p2-addon-handoff.md](./p2-addon-handoff.md) |
 
 ## Renderer (`src/renderer/app.ts`)
 
