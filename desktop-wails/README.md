@@ -23,9 +23,15 @@ The studio bundle can be previewed without WebView2:
 ```bash
 npm run makalight:bundle
 npm run makalight:preview   # http://127.0.0.1:8765/
+# Optional: skip intro in preview mock
+MAKALIGHT_PREVIEW_ONBOARDING_COMPLETE=1 npm run makalight:preview
+# 1280×800 captures (needs `playwright` installed locally)
+node scripts/makalight-capture-current.mjs
 ```
 
-Preview mocks **Electron-shaped** `GetVersionInfo` / settings only for layout checks — same DOM as `out/renderer`. **Not** a substitute for Windows `wails dev`.
+Preview serves `/preview-bridge-mock.js` (CSP-safe) with **Electron-shaped** `GetSettings` / `SetMode` / `ListGpuOptions` for layout checks — same DOM as `out/renderer`. **Not** a substitute for Windows `wails dev`.
+
+Native window title on Windows: **Maka Studio** (`main.go`), matching [`docs/readme-hero.png`](../docs/readme-hero.png).
 
 After each bundle: `npm run verify:makalight-parity`.
 
